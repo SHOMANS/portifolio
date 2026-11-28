@@ -1,0 +1,317 @@
+/*
+ * Content inside a die face and inside the opened detail sheet.
+ * Sizes are in em so the same markup scales with the face.
+ */
+
+.muted {
+  color: var(--ink-muted);
+}
+
+/* ---------- intro ---------- */
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+}
+
+.name {
+  font-size: 3.6em;
+  line-height: 0.88;
+  font-weight: 760;
+  font-variation-settings: "wdth" 75;
+  letter-spacing: -0.012em;
+  margin-bottom: 0.12em;
+}
+
+.role {
+  color: var(--signal);
+  font-weight: 560;
+  font-size: 1.05em;
+}
+
+.lede {
+  font-size: 1.2em;
+  line-height: 1.32;
+  
+  max-width: 30ch;
+}
+
+/* ---------- roles ---------- */
+
+.roles {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15em;
+}
+
+.roleItem + .roleItem {
+  padding-top: 1.15em;
+  border-top: 1px solid var(--hairline);
+}
+
+.roleTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+}
+
+.company {
+  font-size: 1.32em;
+  font-weight: 680;
+  font-variation-settings: "wdth" 85;
+  line-height: 1.1;
+}
+
+.dates {
+  flex: none;
+  font-size: max(12px, 0.86em);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.roleTitle {
+  color: var(--signal);
+  font-weight: 520;
+  margin-top: 0.15em;
+}
+
+.gist {
+  margin-top: 0.3em;
+  line-height: 1.38;
+  max-width: 44ch;
+}
+
+.detailRoles {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2em;
+}
+
+.detailRoles .company {
+  font-size: 1.5em;
+}
+
+.points {
+  margin-top: 0.8em;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.points li::marker {
+  color: var(--signal);
+}
+
+/* ---------- inside the intro and contact faces ---------- */
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+}
+
+.about .lede {
+  max-width: 40ch;
+}
+
+.bigLinks {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+}
+
+.bigLinks li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+.bigLinks a {
+  font-size: 1.45em;
+  font-weight: 640;
+  font-variation-settings: "wdth" 85;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.bigLinks a:hover {
+  color: var(--signal);
+}
+
+/* ---------- skills ---------- */
+
+.skills {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+.skillRow dt {
+  font-size: max(12px, 0.86em);
+}
+
+.skillRow dd {
+  font-weight: 560;
+  font-size: 1.06em;
+  line-height: 1.3;
+}
+
+.skillsDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5em;
+}
+
+.skillsDetail dt {
+  font-weight: 650;
+  margin-bottom: 0.5em;
+}
+
+.chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+
+.chips li {
+  padding: 0.28em 0.7em;
+  border-radius: 99px;
+  border: 1px solid var(--hairline-strong);
+  font-size: 0.94em;
+}
+
+/* ---------- contact ---------- */
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+.links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1.2em;
+  margin-bottom: 0.6em;
+}
+
+/* Email and phone get a line each; LinkedIn and GitHub share the next. */
+.links li:nth-child(-n + 2) {
+  flex-basis: 100%;
+}
+
+.links a {
+  font-size: 1.32em;
+  font-weight: 640;
+  font-variation-settings: "wdth" 88;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.links a:hover {
+  color: var(--signal);
+}
+
+.subhead {
+  font-size: max(12px, 0.9em);
+  font-weight: 600;
+  color: var(--signal);
+  margin-top: 0.5em;
+}
+
+.education {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+
+.education li {
+  display: flex;
+  flex-direction: column;
+}
+
+.degree {
+  font-weight: 560;
+}
+
+/* On a small die, keep only what reads at that size. */
+@container face (max-width: 460px) {
+  .secondary {
+    display: none;
+  }
+
+  .name {
+    font-size: 3.1em;
+  }
+
+  .lede {
+    font-size: 1.1em;
+  }
+
+  /* The one-line summaries are inside the die; outside, roles and dates. */
+  .gist {
+    display: none;
+  }
+
+  .roles {
+    gap: 0.8em;
+  }
+
+  .roleItem + .roleItem {
+    padding-top: 0.8em;
+  }
+
+  /* The rest are inside the die. */
+  .skillRow:nth-child(n + 5) {
+    display: none;
+  }
+
+  .skills {
+    gap: 0.55em;
+  }
+
+  .contact {
+    gap: 0.3em;
+  }
+
+  .links a {
+    font-size: 1.08em;
+  }
+
+  .links {
+    margin-bottom: 0.25em;
+    row-gap: 0.25em;
+  }
+
+  .education {
+    gap: 0.3em;
+  }
+
+  .subhead {
+    margin-top: 0.25em;
+  }
+
+  /* Languages are also inside the intro face ("About me"). */
+  .roomy {
+    display: none;
+  }
+}
