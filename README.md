@@ -1,70 +1,143 @@
-# Getting Started with Create React App
+# Mohammed Shoman — portfolio
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A six-sided die floating in space. Each face is one part of the CV; turning the
+die moves the camera around it, and the stars turn with it.
 
-## Available Scripts
+Built with Next.js 16 (App Router), React 19 and TypeScript. No UI libraries:
+the die is CSS 3D transforms driven by a small quaternion engine, and the sky is
+a canvas.
 
-In the project directory, you can run:
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # static export into out/
+npm run preview  # build, then serve out/ the way Cloudflare will
+npm run lint
+```
 
-### `npm start`
+## Editing the content
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Everything the site says lives in [`src/content/profile.ts`](src/content/profile.ts).
+Roles have a one-line `gist` for the outside of the die and full `points` for
+the inside.
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+Which section sits on which face is set in [`src/app/page.tsx`](src/app/page.tsx).
+Like a real die, opposite faces add up to 7:
 
-### `npm test`
+| Face | Section       | Opposite |
+| ---- | ------------- | -------- |
+| 1    | Intro         | 6        |
+| 2    | Recent work   | 5        |
+| 3    | Earlier work  | 4        |
+| 4    | Teaching      | 3        |
+| 5    | Skills        | 2        |
+| 6    | Contact       | 1        |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Moving around
 
-### `npm run build`
+- Arrow buttons around the die, or the arrow keys
+- Drag or swipe the die
+- Scroll: one gesture moves one face, in order
+- The dock of six die faces, or keys 1–6
+- Links: `/#skills`, `/#recent-work`, and so on
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Looking inside
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Click a face (or "Look inside") and it swings open on its bottom hinge, like
+the first version of this site. The camera then flies through the opening and
+the lens widens, so you end up standing inside the die: gridded walls around
+you, the face's pips on the floor, and that face's full story on the far wall.
+"Step out" or Escape flies back out and shuts the lid.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+The far wall lands exactly on the screen plane, so its text is drawn at true
+size and stays sharp. With reduced motion turned on, the fly-in is skipped and
+turns, opening and closing are instant.
 
-### `npm run eject`
+## Colour themes
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+Four palettes, each a set of CSS tokens in [`src/app/globals.css`](src/app/globals.css):
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+| Theme  | Faces (front/back, sides, top/bottom) | Accent      |
+| ------ | ------------------------------------- | ----------- |
+| Teal   | teal, slate, blue (the original)      | aquamarine  |
+| Ember  | garnet, plum, copper                  | amber       |
+| Aurora | pine, violet, night blue              | aurora pink |
+| Ivory  | ivory, bone, pearl (a light theme)    | die red     |
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+Each keeps text, accent and muted text at 4.5:1 or better on every face.
+Visitors pick one with the small dice in the top-right corner, and the choice is
+remembered. In [`src/lib/themes.ts`](src/lib/themes.ts), `DEFAULT_THEME` sets
+what first-time visitors see, and `SHOW_THEME_PICKER = false` removes the picker
+and locks the site to the default.
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## Search engines and sharing
 
-## Learn More
+What's in place:
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+- Title, description, canonical URL, Open Graph profile and Twitter card
+  ([`src/app/layout.tsx`](src/app/layout.tsx), wording in [`src/lib/site.ts`](src/lib/site.ts))
+- Structured data (`ProfilePage` + `Person` + `WebSite`) for Google's profile
+  results ([`src/app/page.tsx`](src/app/page.tsx))
+- `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`
+- `/opengraph-image`: the card shown when the link is shared
+- `/icon/*` and `/apple-icon`: favicons and home-screen icons
+- `/llms.txt`: the whole CV as plain text for AI search tools
+- `rel="me"` links tying the site to LinkedIn and GitHub
+- Every word of the CV, including what's inside each face, is in the HTML
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Lighthouse (local, production build): desktop 100 / 100 / 100 / 100;
+mobile 98 / 100 / 100 / 100 (performance / accessibility / best practices / SEO).
 
-### Code Splitting
+### After you deploy
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+1. Add the site to [Google Search Console](https://search.google.com/search-console) and submit `/sitemap.xml`.
+2. Check the structured data with the [Rich Results Test](https://search.google.com/test/rich-results).
+3. Put the site's link on your LinkedIn and GitHub profiles. Links from them
+   are the strongest signal that this site is you.
 
-### Analyzing the Bundle Size
+## Deploying to Cloudflare
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+The site is a static export (`output: "export"` in
+[`next.config.ts`](next.config.ts)): `npm run build` writes plain HTML, CSS, JS
+and images to `out/`, and Cloudflare serves those files from its edge with no
+server code. [`wrangler.jsonc`](wrangler.jsonc) sets this up as a Worker with
+static assets, and [`public/_headers`](public/_headers) sets long caching for
+hashed files and the right types for the generated images.
 
-### Making a Progressive Web App
+1. In the Cloudflare dashboard, go to **Workers & Pages > Create > Import a
+   repository** and pick this repository.
+2. Name the Worker `mohammed-shoman`. It must match `name` in `wrangler.jsonc`.
+3. Build command: `npm run build`. Deploy command: `npx wrangler deploy` (the default).
+4. Add these build variables (in the import screen's advanced settings, or
+   later under **Settings > Build > Variables and secrets**):
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+   | Variable | What it is |
+   | -------- | ---------- |
+   | `NEXT_PUBLIC_SITE_URL` | Required. The site's address, e.g. `https://mohammed-shoman.<your-subdomain>.workers.dev` or your own domain. Used for canonical URLs, the sitemap and share previews. The build stops with a message if it's missing. |
+   | `GOOGLE_SITE_VERIFICATION` | Optional. The token Google Search Console gives you when you verify the site with an HTML tag. |
 
-### Advanced Configuration
+5. To use your own domain, add it under **Settings > Domains & Routes**, then
+   change `NEXT_PUBLIC_SITE_URL` to it and redeploy.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+Every push to the production branch deploys again. Cloudflare Pages works too:
+choose the "Next.js (Static HTML Export)" preset, with build command
+`npm run build`, output directory `out`, and the same variables.
 
-### Deployment
+You can also deploy from your machine with `npm run deploy` (after
+`npx wrangler login`).
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## How it is put together
 
-### `npm run build` fails to minify
+- `src/lib/quaternion.ts` — rotation math that maps 1:1 onto CSS `matrix3d()`
+- `src/lib/die.ts` — where each face sits and which face is next in each direction
+- `src/components/Die/Die.tsx` — the die, input handling, dock, and the lid and camera flight for looking inside
+- `src/components/Die/geometry.ts` — the rounded edges and corners that make the die solid
+- `src/components/Die/lighting.ts` — key light, accent rim light and gloss, per surface per frame
+- `src/components/Die/motion.ts` — the springy settle when the die lands on a face
+- `src/components/Die/Starfield.tsx` — the sky: Milky Way, nebulae, stars and nearby dust that streams past as the camera moves
+- `src/components/faces/` — what each face shows (server components)
+- `wrangler.jsonc`, `public/_headers` — hosting on Cloudflare
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Each face is transformed on its own rather than rotating a shared parent:
+Chrome cannot hit-test the children of a preserve-3d parent that is edge-on to
+the screen, which made buttons on four of the faces unclickable.

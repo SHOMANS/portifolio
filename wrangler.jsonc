@@ -1,0 +1,13 @@
+// Cloudflare Workers config. The site is a static export (next.config.ts),
+// so the Worker only serves the files in out/ and runs no code of its own.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "mohammed-shoman",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

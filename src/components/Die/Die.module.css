@@ -1,0 +1,849 @@
+/* ---------- layout ---------- */
+
+.root {
+  --size: min(520px, 78vw, calc(100svh - 300px));
+  /* Edge radius of the die. 0.06 must match BEVEL in geometry.ts. */
+  --bevel: calc(var(--size) * 0.06);
+  --gap: calc(var(--size) * 0.17);
+
+  position: relative;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Darkens the corners of space, for depth. Sits between the sky and the die. */
+.root::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 45%, var(--vignette));
+}
+
+/* The controls around the die; they step away while you are inside it. */
+.chrome {
+  transition: opacity 0.6s ease;
+}
+
+.topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 18px 24px 0;
+}
+
+/* Theme picker: one tiny die per theme, in that theme's face and pip colours. */
+.themes {
+  display: flex;
+  gap: 4px;
+  margin: -4px -4px 0 0;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.swatch::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--swatch-face);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--ink-rgb) / 0.25),
+    inset -2px -3px 4px rgb(0 0 0 / 0.25);
+  transition: transform 0.2s ease;
+}
+
+.swatchPip {
+  /* Positioned so it stays above the swatch when the hover scale lifts it. */
+  position: relative;
+  grid-area: 1 / 1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--swatch-pip);
+}
+
+.swatch:hover::before {
+  transform: scale(1.1);
+}
+
+.swatch[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+
+.wordmark {
+  font-size: 17px;
+  font-weight: 680;
+  font-variation-settings: "wdth" 80;
+  color: var(--ink);
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: 8px;
+  transition: opacity 0.4s ease, color 0.2s ease;
+}
+
+.wordmark:hover {
+  color: var(--signal);
+}
+
+.wordmark[data-hidden] {
+  opacity: 0;
+}
+
+/* ---------- the die ---------- */
+
+.scene {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The lens: 3.4 must match OUTSIDE_LENS in Die.tsx. JS widens it when you step inside. */
+.rig {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  perspective: calc(var(--size) * 3.4);
+}
+
+/*
+ * Pull the die back by half its depth so the face you are reading sits
+ * exactly on the screen plane: no perspective scaling, so text stays crisp.
+ * JS moves it forward to fly you inside (applyOpenness in Die.tsx).
+ */
+.camera {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc((var(--size) / 2 + var(--bevel)) * -1));
+}
+
+/* Only the faces take the pointer; the wrappers are just 3D space. */
+.camera,
+.cube {
+  pointer-events: none;
+}
+
+/* Never transformed itself: each part carries the die's orientation (see paint() in Die.tsx). */
+.cube {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.root[data-phase="pre"] .cube {
+  visibility: hidden;
+}
+
+/* A fine grain, so the faces read as a material rather than flat colour. */
+.face,
+.edge,
+.wallFar {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.face {
+  --tone: var(--face-z);
+
+  position: absolute;
+  inset: 0;
+  transform: var(--place) translateZ(calc(var(--size) / 2 + var(--bevel)));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 2px;
+  background:
+    var(--grain),
+    linear-gradient(
+      150deg,
+      color-mix(in oklab, var(--tone), white var(--face-light)) 0%,
+      var(--tone) 42%,
+      color-mix(in oklab, var(--tone), black var(--face-dark)) 100%
+    );
+  /* Darker toward the edges, where the surface starts to curve away. */
+  box-shadow:
+    inset 0 0 calc(var(--size) * 0.06) rgb(0 0 0 / 0.18),
+    inset 0 0 0 1px rgb(var(--signal-rgb) / 0.12);
+  container: face / inline-size;
+  font-size: clamp(12.5px, calc(var(--size) * 0.0285), 15px);
+  line-height: 1.4;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.scene:active .face {
+  cursor: grabbing;
+}
+
+.face[data-tone="x"],
+.interior[data-tone="x"] {
+  --tone: var(--face-x);
+}
+
+.face[data-tone="y"],
+.interior[data-tone="y"] {
+  --tone: var(--face-y);
+}
+
+/*
+ * Light, set per frame from JS (lighting.ts). Each is its own compositor layer
+ * changed only through opacity and transform, so the text never repaints:
+ * a glossy highlight that slides across the face as it turns, the accent rim
+ * light, and shade as the face turns away (drawn over the text).
+ */
+.gloss,
+.rim,
+.shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.gloss {
+  background: radial-gradient(circle at 50% 50%, #fff 0%, rgb(255 255 255 / 0.4) 28%, transparent 62%);
+}
+
+.rim {
+  background: var(--signal);
+}
+
+.shade {
+  background: var(--shade-color);
+}
+
+/*
+ * The rounded edges and corners: same material, lit the same way as the faces.
+ * An edge runs from face b (top) to face a (bottom); its light and colour blend
+ * across it from one face to the other, so the chamfer reads as a curve.
+ */
+.edge,
+.corner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.edge {
+  /* A pixel of overlap hides seams against the faces. */
+  width: var(--size);
+  height: calc(var(--bevel) * 1.41421 + 1px);
+  margin-left: calc(var(--size) / -2);
+  margin-top: calc((var(--bevel) * 1.41421 + 1px) / -2);
+  background:
+    linear-gradient(
+      rgb(255 255 255 / calc(var(--gloss-b, 0) * var(--gloss-strength))),
+      rgb(255 255 255 / calc(var(--gloss-m, 0) * var(--gloss-strength) * 2.4)),
+      rgb(255 255 255 / calc(var(--gloss-a, 0) * var(--gloss-strength)))
+    ),
+    linear-gradient(
+      rgb(var(--signal-rgb) / calc(var(--rim-b, 0) * var(--rim-strength))),
+      rgb(var(--signal-rgb) / calc(var(--rim-m, 0) * var(--rim-strength) * 1.5)),
+      rgb(var(--signal-rgb) / calc(var(--rim-a, 0) * var(--rim-strength)))
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--shade-color) calc(var(--shade-b, 0) * 100%), transparent),
+      color-mix(in srgb, var(--shade-color) calc(var(--shade-m, 0) * 100%), transparent),
+      color-mix(in srgb, var(--shade-color) calc(var(--shade-a, 0) * 100%), transparent)
+    ),
+    var(--grain),
+    linear-gradient(var(--tone-b), color-mix(in oklab, var(--tone-b), var(--tone-a)), var(--tone-a));
+}
+
+.corner {
+  width: calc(var(--bevel) * 1.41421 + 1px);
+  height: calc(var(--bevel) * 1.22474 + 1px);
+  transform-origin: 0 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(
+      rgb(255 255 255 / calc(var(--gloss, 0) * var(--gloss-strength) * 2)),
+      rgb(255 255 255 / calc(var(--gloss, 0) * var(--gloss-strength) * 2))
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--shade-color) calc(var(--shade, 0) * 100%), transparent),
+      color-mix(in srgb, var(--shade-color) calc(var(--shade, 0) * 100%), transparent)
+    ),
+    color-mix(in oklab, color-mix(in oklab, var(--face-x), var(--face-y)), var(--face-z) 34%);
+}
+
+.faceInner {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  padding: 7.5% 8% 7%;
+}
+
+.faceHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 1em;
+}
+
+.faceTitle {
+  font-size: 1.8em;
+  font-weight: 720;
+  font-variation-settings: "wdth" 78;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
+}
+
+.facePips {
+  flex: none;
+  width: 2.7em;
+  height: 2.7em;
+  margin-left: auto;
+  padding: 0.3em;
+  border-radius: 0.55em;
+  color: var(--signal);
+  /* A shallow well the pips sit in. */
+  background: rgb(0 0 0 / 0.14);
+  box-shadow:
+    inset 1px 1.5px 3px rgb(0 0 0 / 0.35),
+    inset -1px -1px 0 rgb(255 255 255 / 0.06);
+}
+
+.faceBody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 0.55em 1.1em;
+  border: 1px solid var(--signal);
+  border-radius: 99px;
+  color: var(--signal);
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.more:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 1em;
+}
+
+.secondaryAction {
+  padding: 0.55em 0.2em;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 0.25em;
+  transition: color 0.2s ease;
+}
+
+.secondaryAction:hover {
+  color: var(--signal);
+}
+
+/* Small dice: tighter spacing so the summary fits at a readable size. */
+@container face (max-width: 460px) {
+  .faceInner {
+    gap: 0.75em;
+    padding: 6.5% 7% 6%;
+  }
+
+  .faceTitle {
+    font-size: 1.5em;
+  }
+
+  .facePips {
+    width: 2.3em;
+    height: 2.3em;
+  }
+
+  .more,
+  .secondaryAction {
+    padding-block: 0.45em;
+  }
+}
+
+/* ---------- arrows around the die ---------- */
+
+.arrow {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--ink-dim);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 0.9s ease, color 0.2s ease;
+}
+
+.arrow svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--signal);
+}
+
+.arrow:hover {
+  color: var(--ink);
+}
+
+.up {
+  bottom: calc(100% + var(--gap) * 0.55);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.down {
+  top: calc(100% + var(--gap) * 0.55);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.left {
+  right: calc(100% + var(--gap));
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.right {
+  left: calc(100% + var(--gap));
+  top: 50%;
+  translate: 0 -50%;
+  flex-direction: row-reverse;
+}
+
+/* ---------- dock ---------- */
+
+.dockbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 20px;
+}
+
+.dock {
+  list-style: none;
+  display: flex;
+  gap: 4px;
+}
+
+.dockBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 76px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.dockPips {
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  border-radius: 7px;
+  border: 1px solid var(--hairline-strong);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.dockBtn:hover {
+  color: var(--ink);
+}
+
+.dockBtn:hover .dockPips {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.dockBtn[aria-current="true"] {
+  color: var(--ink);
+}
+
+.dockBtn[aria-current="true"] .dockPips {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--on-signal);
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--ink-dim);
+  transition: opacity 0.6s ease;
+}
+
+.hint[data-hidden] {
+  opacity: 0;
+}
+
+.hintTouch {
+  display: none;
+}
+
+@media (hover: none) {
+  .hintPointer {
+    display: none;
+  }
+
+  .hintTouch {
+    display: inline;
+  }
+}
+
+/* ---------- inside the die ---------- */
+
+/* While you are inside, the controls outside fade away. */
+.root[data-inside] .chrome {
+  opacity: 0;
+}
+
+/* Let the far wall scroll by touch. */
+.root[data-inside] .scene {
+  touch-action: auto;
+}
+
+/*
+ * The inside of the box, built around the die's resting position: you can
+ * only open the face that is toward you, so these never need to rotate.
+ * The room is as wide and tall as a face, and runs from the far wall
+ * (half a face behind the centre) to the opening (half the die's depth in front).
+ */
+.interior {
+  --tone: var(--face-z);
+  --room-depth: calc(var(--size) + var(--bevel));
+
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.wall {
+  position: absolute;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Walls, ceiling and floor: a gridded lining, lit from the opening. */
+.wallLeft,
+.wallRight,
+.wallTop,
+.wallFloor {
+  --cell: calc(var(--size) / 6);
+
+  background-color: color-mix(in oklab, var(--tone), black var(--lining-depth));
+  background-image:
+    linear-gradient(var(--from-opening), rgb(var(--signal-rgb) / 0.12), transparent 45%, var(--depth-shadow)),
+    linear-gradient(rgb(var(--signal-rgb) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--signal-rgb) / 0.09) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    var(--cell) var(--cell),
+    var(--cell) var(--cell);
+}
+
+.wallLeft,
+.wallRight {
+  top: 0;
+  left: calc(50% - var(--room-depth) / 2);
+  width: var(--room-depth);
+  height: var(--size);
+}
+
+.wallTop,
+.wallFloor {
+  left: 0;
+  top: calc(50% - var(--room-depth) / 2);
+  width: var(--size);
+  height: var(--room-depth);
+}
+
+.wallLeft {
+  --from-opening: to right;
+
+  transform: translate3d(calc(var(--size) / -2), 0, calc(var(--bevel) / 2)) rotateY(90deg);
+}
+
+.wallRight {
+  --from-opening: to left;
+
+  transform: translate3d(calc(var(--size) / 2), 0, calc(var(--bevel) / 2)) rotateY(-90deg);
+}
+
+.wallTop {
+  --from-opening: to bottom;
+
+  transform: translate3d(0, calc(var(--size) / -2), calc(var(--bevel) / 2)) rotateX(-90deg);
+}
+
+.wallFloor {
+  --from-opening: to top;
+
+  transform: translate3d(0, calc(var(--size) / 2), calc(var(--bevel) / 2)) rotateX(90deg);
+}
+
+.floorPips {
+  position: absolute;
+  inset: 22%;
+  color: rgb(var(--signal-rgb) / 0.13);
+}
+
+/* The far wall carries what is inside this face. */
+.wallFar {
+  inset: 0;
+  transform: translateZ(calc(var(--size) / -2));
+  padding: 6% 6.5% 0;
+  background:
+    var(--grain, none),
+    linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--tone), white var(--face-light)) 0%,
+      var(--tone) 45%,
+      color-mix(in oklab, var(--tone), black var(--face-dark)) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--signal-rgb) / 0.18),
+    inset 0 0 calc(var(--size) * 0.12) var(--depth-shadow);
+  font-size: clamp(12.5px, calc(var(--size) * 0.029), 15.5px);
+  line-height: 1.5;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.wallFar:focus-visible {
+  outline: none;
+}
+
+.insideArticle {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.insideArticle[hidden] {
+  display: none;
+}
+
+.insideHead {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding-bottom: 1em;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.insidePips {
+  flex: none;
+  width: 2.4em;
+  height: 2.4em;
+  padding: 0.28em;
+  border-radius: 0.5em;
+  color: var(--signal);
+  background: rgb(0 0 0 / 0.14);
+  box-shadow: inset 1px 1.5px 3px rgb(0 0 0 / 0.35);
+}
+
+.insideTitle {
+  font-size: 1.75em;
+  font-weight: 720;
+  font-variation-settings: "wdth" 78;
+  line-height: 1;
+}
+
+.insideBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.2em 0.4em 3.2em 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--signal-rgb) / 0.4) transparent;
+  touch-action: pan-y;
+  mask-image: linear-gradient(to bottom, black calc(100% - 3em), transparent);
+}
+
+.insideBody:focus-visible {
+  outline-offset: -2px;
+}
+
+/* "There is more below": a small bouncing arrow at the foot of the far wall. */
+.moreBelow {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7em;
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--signal-rgb) / 0.55);
+  background: color-mix(in oklab, var(--tone), black 25%);
+  color: var(--signal);
+  opacity: 0;
+  translate: -50% 0.4em;
+  pointer-events: none;
+  transition: opacity 0.35s ease, translate 0.35s ease;
+}
+
+.moreBelow[data-visible] {
+  opacity: 1;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+
+.moreBelow svg {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+.moreBelow:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(-2px);
+    opacity: 0.75;
+  }
+
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+.close {
+  flex: none;
+  margin-left: auto;
+  padding: 0.5em 1.1em;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 99px;
+  font-weight: 600;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.close:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 720px) {
+  .root {
+    --size: min(84vw, calc(100svh - 250px));
+  }
+
+  .topbar {
+    padding: 14px 18px 0;
+    min-height: 46px;
+  }
+
+  .arrowLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .arrow {
+    padding: 4px;
+  }
+
+  /* No room beside the die on a phone: swipe or use the dock instead. */
+  .left,
+  .right {
+    display: none;
+  }
+
+  .dockBtn {
+    min-width: 44px;
+    padding: 6px 4px;
+  }
+
+  .dockLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrome,
+  .arrow {
+    transition: none;
+  }
+
+  .moreBelow svg {
+    animation: none;
+  }
+}
