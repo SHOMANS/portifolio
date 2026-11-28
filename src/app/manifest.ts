@@ -3,6 +3,8 @@ import { person } from "@/content/profile";
 import { SEO_DESCRIPTION } from "@/lib/site";
 import { BRAND } from "@/lib/brand";
 
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${person.name}, ${person.role.toLowerCase()}`,

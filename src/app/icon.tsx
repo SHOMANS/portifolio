@@ -4,6 +4,8 @@ import { DieFaceIcon } from "@/lib/brand";
 /** Favicon and the icons the web manifest points to. */
 const SIZES = [32, 48, 192, 512];
 
+export const dynamic = "force-static";
+
 export function generateImageMetadata() {
   return SIZES.map((size) => ({
     id: String(size),

@@ -4,9 +4,10 @@ import { languages, person, skills } from "@/content/profile";
  * The site's public address, used for canonical URLs, social previews,
  * the sitemap and structured data.
  *
- * Set NEXT_PUBLIC_SITE_URL to the real domain in production, e.g.
- * https://mohammedshoman.com. Vercel and Netlify builds fall back to the
- * project's production URL.
+ * Set NEXT_PUBLIC_SITE_URL to the real address in production. On Cloudflare
+ * it is a build variable, and the build stops if it is missing (see
+ * next.config.ts). Vercel and Netlify builds fall back to the project's
+ * production URL.
  */
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ??

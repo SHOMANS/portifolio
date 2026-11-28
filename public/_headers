@@ -1,0 +1,16 @@
+# Response headers for Cloudflare (Workers static assets and Pages both read this file).
+
+# Next.js puts a content hash in these file names, so they never change.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Generated images and text have no file extension (or a generic one),
+# so Cloudflare cannot guess their type.
+/opengraph-image
+  Content-Type: image/png
+/apple-icon
+  Content-Type: image/png
+/icon/*
+  Content-Type: image/png
+/llms.txt
+  Content-Type: text/markdown; charset=utf-8

@@ -7,6 +7,7 @@ import { BRAND, isometricDieSvg, starField } from "@/lib/brand";
 export const alt = `${person.name}, ${person.role.toLowerCase()} in London`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamic = "force-static";
 
 // Read at module level so the image is generated once, at build time.
 const fonts = join(process.cwd(), "src/assets/fonts");

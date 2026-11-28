@@ -11,6 +11,8 @@ import {
 } from "@/content/profile";
 import { SITE_URL } from "@/lib/site";
 
+export const dynamic = "force-static";
+
 /**
  * /llms.txt: the whole profile as plain Markdown, for AI assistants and
  * search tools that read text rather than run the 3D page.
