@@ -106,14 +106,14 @@ hashed files and the right types for the generated images.
 
 1. In the Cloudflare dashboard, go to **Workers & Pages > Create > Import a
    repository** and pick this repository.
-2. Name the Worker `mohammed-shoman`. It must match `name` in `wrangler.jsonc`.
+2. Name the Worker `shoman-portifolio`. It must match `name` in `wrangler.jsonc`.
 3. Build command: `npm run build`. Deploy command: `npx wrangler deploy` (the default).
 4. Add these build variables (in the import screen's advanced settings, or
    later under **Settings > Build > Variables and secrets**):
 
    | Variable | What it is |
    | -------- | ---------- |
-   | `NEXT_PUBLIC_SITE_URL` | Required. The site's address, e.g. `https://mohammed-shoman.<your-subdomain>.workers.dev` or your own domain. Used for canonical URLs, the sitemap and share previews. The build log warns if it's missing. |
+   | `NEXT_PUBLIC_SITE_URL` | Required. The site's address, e.g. `https://shoman-portifolio.<your-subdomain>.workers.dev` or your own domain. Used for canonical URLs, the sitemap and share previews. The build log warns if it's missing. |
    | `GOOGLE_SITE_VERIFICATION` | Optional. The token Google Search Console gives you when you verify the site with an HTML tag. |
 
 5. To use your own domain, add it under **Settings > Domains & Routes**, then

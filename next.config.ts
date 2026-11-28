@@ -7,7 +7,7 @@ const onCloudflare = process.env.WORKERS_CI || process.env.CF_PAGES;
 if (onCloudflare && !process.env.NEXT_PUBLIC_SITE_URL) {
   console.warn(
     "\n⚠ NEXT_PUBLIC_SITE_URL is not set, so search engines and share previews will see localhost.\n" +
-      "  Add it as a build variable with the site's address, e.g. https://mohammed-shoman.<your-subdomain>.workers.dev,\n" +
+      "  Add it as a build variable with the site's address, e.g. https://shoman-portifolio.<your-subdomain>.workers.dev,\n" +
       "  then redeploy (Cloudflare dashboard > the Worker > Settings > Build > Variables and secrets).\n",
   );
 }
