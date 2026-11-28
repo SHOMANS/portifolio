@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { person } from "@/content/profile";
+import { SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SITE_URL } from "@/lib/site";
 import { DEFAULT_THEME, THEMES, themeBootScript } from "@/lib/themes";
 import "./globals.css";
 
@@ -11,9 +12,50 @@ const bricolage = Bricolage_Grotesque({
   display: "swap",
 });
 
+const [firstName, ...rest] = person.name.split(" ");
+
 export const metadata: Metadata = {
-  title: `${person.name}, ${person.role.toLowerCase()}`,
-  description: person.headline,
+  metadataBase: new URL(SITE_URL),
+  title: { default: SEO_TITLE, template: `%s | ${person.name}` },
+  description: SEO_DESCRIPTION,
+  applicationName: person.name,
+  authors: [{ name: person.name, url: SITE_URL }],
+  creator: person.name,
+  publisher: person.name,
+  keywords: SEO_KEYWORDS,
+  category: "technology",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "profile",
+    url: "/",
+    siteName: person.name,
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
+    locale: "en_GB",
+    firstName,
+    lastName: rest.join(" "),
+    username: "shomans",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  // Paste the token from Google Search Console into GOOGLE_SITE_VERIFICATION.
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {
@@ -32,6 +74,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        {/* Tells search engines and profile sites these accounts are the same person. */}
+        <link rel="me" href={person.links.linkedin} />
+        <link rel="me" href={person.links.github} />
         <noscript>
           <style>{"[data-cube]{visibility:visible!important}[data-part]{display:none}"}</style>
         </noscript>
