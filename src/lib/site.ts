@@ -5,7 +5,7 @@ import { languages, person, skills } from "@/content/profile";
  * the sitemap and structured data.
  *
  * Set NEXT_PUBLIC_SITE_URL to the real address in production. On Cloudflare
- * it is a build variable, and the build stops if it is missing (see
+ * it is a build variable, and the build log warns if it is missing (see
  * next.config.ts). Vercel and Netlify builds fall back to the project's
  * production URL.
  */

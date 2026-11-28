@@ -113,7 +113,7 @@ hashed files and the right types for the generated images.
 
    | Variable | What it is |
    | -------- | ---------- |
-   | `NEXT_PUBLIC_SITE_URL` | Required. The site's address, e.g. `https://mohammed-shoman.<your-subdomain>.workers.dev` or your own domain. Used for canonical URLs, the sitemap and share previews. The build stops with a message if it's missing. |
+   | `NEXT_PUBLIC_SITE_URL` | Required. The site's address, e.g. `https://mohammed-shoman.<your-subdomain>.workers.dev` or your own domain. Used for canonical URLs, the sitemap and share previews. The build log warns if it's missing. |
    | `GOOGLE_SITE_VERIFICATION` | Optional. The token Google Search Console gives you when you verify the site with an HTML tag. |
 
 5. To use your own domain, add it under **Settings > Domains & Routes**, then

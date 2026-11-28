@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
-// On Cloudflare's build servers, stop if the site address is missing:
+// On Cloudflare's build servers, warn if the site address is missing:
 // canonical URLs, social previews and the sitemap would point at localhost.
+// It only warns, so the very first deploy works before the address is known.
 const onCloudflare = process.env.WORKERS_CI || process.env.CF_PAGES;
 if (onCloudflare && !process.env.NEXT_PUBLIC_SITE_URL) {
-  throw new Error(
-    "Set the NEXT_PUBLIC_SITE_URL build variable to the site's address, e.g. " +
-      "https://mohammed-shoman.<your-subdomain>.workers.dev or your own domain " +
-      "(Cloudflare dashboard > the Worker > Settings > Build > Variables and secrets).",
+  console.warn(
+    "\n⚠ NEXT_PUBLIC_SITE_URL is not set, so search engines and share previews will see localhost.\n" +
+      "  Add it as a build variable with the site's address, e.g. https://mohammed-shoman.<your-subdomain>.workers.dev,\n" +
+      "  then redeploy (Cloudflare dashboard > the Worker > Settings > Build > Variables and secrets).\n",
   );
 }
 
