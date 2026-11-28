@@ -1,0 +1,215 @@
+/*
+ * Themes. Each one sets the same tokens; the picker lists them in
+ * src/lib/themes.ts.
+ *
+ * Faces are coloured by axis, as in the first version of this site:
+ * --face-z front and back, --face-x left and right, --face-y top and bottom.
+ * --signal is the accent: pips, buttons, links, focus.
+ */
+
+/* Teal: the original. Deep sea at night, aquamarine pips. */
+:root,
+[data-theme="teal"] {
+  --void: #000b11;
+  --deep: #012a3a;
+  --face-z: #0f5a68;
+  --face-x: #3d4e61;
+  --face-y: #144f8a;
+  --ink: #e8f5f2;
+  --ink-rgb: 232 245 242;
+  --ink-muted: #cfe3df;
+  --ink-dim: #9fbdb9;
+  --signal: #7fffd4;
+  --signal-rgb: 127 255 212;
+  --on-signal: #00141c;
+
+  /* How faces are lit and how deep the inside of the die looks. */
+  --face-light: 9%;
+  --face-dark: 30%;
+  --shade-color: #000a10;
+  --lining-depth: 58%;
+  --depth-shadow: rgb(0 8 12 / 0.5);
+
+  /* The sky (read by Starfield.tsx). */
+  --star-a: #e8f5f2;
+  --star-b: #7fffd4;
+  --star-c: #a8ccff;
+  --nebula-a: 15 90 104;
+  --nebula-b: 20 79 138;
+  --nebula-c: 61 78 97;
+  --nebula-d: 40 140 130;
+  --nebula-strength: 1.3;
+  --milky-way: 190 235 230;
+
+  /* Material and light (lighting.ts sets the amounts per frame). */
+  --gloss-strength: 0.1;
+  --rim-strength: 0.5;
+  --vignette: rgb(0 4 8 / 0.7);
+
+  color-scheme: dark;
+}
+
+/* Ember: a red giant. Garnet, plum and copper, with amber pips. */
+[data-theme="ember"] {
+  --void: #0b0305;
+  --deep: #2e0d14;
+  --face-z: #72202f;
+  --face-x: #552b43;
+  --face-y: #6c3519;
+  --ink: #fff1ea;
+  --ink-rgb: 255 241 234;
+  --ink-muted: #f3d8cc;
+  --ink-dim: #c9a296;
+  --signal: #ffc98a;
+  --signal-rgb: 255 201 138;
+  --on-signal: #14070a;
+
+  --face-light: 8%;
+  --face-dark: 30%;
+  --shade-color: #0c0204;
+  --lining-depth: 58%;
+  --depth-shadow: rgb(12 2 4 / 0.5);
+
+  --star-a: #fff1ea;
+  --star-b: #ffc98a;
+  --star-c: #ff8f7a;
+  --nebula-a: 114 32 47;
+  --nebula-b: 108 53 25;
+  --nebula-c: 85 43 67;
+  --nebula-d: 170 80 40;
+  --nebula-strength: 1.35;
+  --milky-way: 255 214 190;
+
+  --gloss-strength: 0.1;
+  --rim-strength: 0.5;
+  --vignette: rgb(6 1 2 / 0.72);
+
+  color-scheme: dark;
+}
+
+/* Aurora: northern lights over an indigo night, with pink pips. */
+[data-theme="aurora"] {
+  --void: #02040f;
+  --deep: #111d4a;
+  --face-z: #164c41;
+  --face-x: #372d68;
+  --face-y: #19396b;
+  --ink: #eef3ff;
+  --ink-rgb: 238 243 255;
+  --ink-muted: #d6defa;
+  --ink-dim: #a7b1d6;
+  --signal: #ffb8dd;
+  --signal-rgb: 255 184 221;
+  --on-signal: #050a1a;
+
+  --face-light: 8%;
+  --face-dark: 30%;
+  --shade-color: #02040d;
+  --lining-depth: 58%;
+  --depth-shadow: rgb(2 4 13 / 0.5);
+
+  --star-a: #eef3ff;
+  --star-b: #9dffc4;
+  --star-c: #ffb8dd;
+  --nebula-a: 22 96 72;
+  --nebula-b: 55 45 104;
+  --nebula-c: 25 57 107;
+  --nebula-d: 60 170 110;
+  --nebula-strength: 1.4;
+  --milky-way: 205 225 255;
+
+  --gloss-strength: 0.1;
+  --rim-strength: 0.55;
+  --vignette: rgb(1 2 8 / 0.72);
+
+  color-scheme: dark;
+}
+
+/* Ivory: a classic die, white with a red pip, on a pale moon-grey sky. */
+[data-theme="ivory"] {
+  --void: #c3c9d2;
+  --deep: #e9ecf0;
+  --face-z: #f8f5ee;
+  --face-x: #ebe3d1;
+  --face-y: #dde3ea;
+  --ink: #14181e;
+  --ink-rgb: 20 24 30;
+  --ink-muted: #38414c;
+  --ink-dim: #3a434f;
+  --signal: #9c1b22;
+  --signal-rgb: 156 27 34;
+  --on-signal: #fff8f2;
+
+  --face-light: 0%;
+  --face-dark: 10%;
+  --shade-color: #1c2129;
+  --lining-depth: 14%;
+  --depth-shadow: rgb(20 24 30 / 0.2);
+
+  --star-a: #3a434f;
+  --star-b: #9c1b22;
+  --star-c: #6b7a8c;
+  --nebula-a: 255 255 255;
+  --nebula-b: 214 222 232;
+  --nebula-c: 240 232 214;
+  --nebula-d: 255 255 255;
+  --nebula-strength: 0.8;
+  --milky-way: 90 100 115;
+
+  --gloss-strength: 0.35;
+  --rim-strength: 0.3;
+  --vignette: rgb(80 90 105 / 0.35);
+
+  color-scheme: light;
+}
+
+:root {
+  --hairline: rgb(var(--ink-rgb) / 0.16);
+  --hairline-strong: rgb(var(--ink-rgb) / 0.32);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, var(--deep) 0%, var(--void) 70%);
+  background-color: var(--void);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--on-signal);
+}
