@@ -7,13 +7,15 @@
   --dock-h: 111px;
   /* Room on each side of the die for the left and right arrows (and the dock, when it is there). */
   --side: 130px;
+  /* How much of the free height the die fills, leaving some space around it. */
+  --fill: 0.9;
   /*
-   * The die takes all the room the controls leave, as big as the screen
-   * allows. 1.12 is the die's full outline relative to a face: the
-   * rounded edges add a bevel (0.06) on each side.
+   * The die is as big as the room the controls leave allows. 1.12 is the
+   * die's full outline relative to a face: the rounded edges add a bevel
+   * (0.06) on each side.
    */
   --size: min(
-    calc((100svh - var(--dock-h) - 2 * var(--band)) / 1.12),
+    calc((100svh - var(--dock-h) - 2 * var(--band)) / 1.12 * var(--fill)),
     calc((100vw - 2 * var(--side)) / 1.12)
   );
   /* Edge radius of the die. 0.06 must match BEVEL in geometry.ts. */
