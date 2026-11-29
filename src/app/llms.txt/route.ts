@@ -34,6 +34,7 @@ ${person.summary}
 - Website: ${SITE_URL}/
 - Email: ${person.links.email}
 - Phone: ${person.links.phone}
+- WhatsApp: ${person.links.whatsapp}
 - LinkedIn: ${person.links.linkedin}
 - GitHub: ${person.links.github}
 

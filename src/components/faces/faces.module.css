@@ -209,7 +209,7 @@
   margin-bottom: 0.6em;
 }
 
-/* Email and phone get a line each; LinkedIn and GitHub share the next. */
+/* Email and phone get a line each; WhatsApp, LinkedIn and GitHub share the next. */
 .links li:nth-child(-n + 2) {
   flex-basis: 100%;
 }

@@ -14,6 +14,8 @@ export const person = {
   links: {
     email: "mohammedshoman9@gmail.com",
     phone: "+44 7351 817127",
+    /** Opens a WhatsApp chat with the phone number above. */
+    whatsapp: "https://wa.me/447351817127",
     linkedin: "https://www.linkedin.com/in/shomans",
     github: "https://github.com/shomans",
   },
