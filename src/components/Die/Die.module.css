@@ -418,6 +418,23 @@
   }
 }
 
+/* The smallest phones (360px wide): a little less air, so nothing gets cut off. */
+@container face (max-width: 320px) {
+  .faceInner {
+    gap: 0.55em;
+    padding: 5.5% 6.5% 5%;
+  }
+
+  .faceTitle {
+    font-size: 1.4em;
+  }
+
+  .facePips {
+    width: 2.1em;
+    height: 2.1em;
+  }
+}
+
 /* ---------- arrows around the die ---------- */
 
 .arrow {

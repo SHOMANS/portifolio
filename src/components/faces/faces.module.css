@@ -315,3 +315,14 @@
     display: none;
   }
 }
+
+/* The smallest phones (360px wide): tighter rows, so nothing gets cut off. */
+@container face (max-width: 320px) {
+  .contact {
+    gap: 0.2em;
+  }
+
+  .education {
+    gap: 0.2em;
+  }
+}
