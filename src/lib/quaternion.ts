@@ -22,7 +22,7 @@ export const rotX = (deg: number) => fromAxisAngle([1, 0, 0], (deg * Math.PI) / 
 /** Same rotation as CSS `rotateY(deg)`. */
 export const rotY = (deg: number) => fromAxisAngle([0, 1, 0], (deg * Math.PI) / 180);
 
-/** a ∘ b — apply b first, then a. */
+/** a ∘ b: apply b first, then a. */
 export function multiply(a: Quat, b: Quat): Quat {
   const [aw, ax, ay, az] = a;
   const [bw, bx, by, bz] = b;

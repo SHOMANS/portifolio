@@ -1,4 +1,4 @@
-# Mohammed Shoman — portfolio
+# Mohammed Shoman, portfolio
 
 A six-sided die floating in space. Each face is one part of the CV; turning the
 die moves the camera around it, and the stars turn with it.
@@ -38,7 +38,7 @@ Like a real die, opposite faces add up to 7:
 - Arrow buttons around the die, or the arrow keys
 - Drag or swipe the die
 - Scroll: one gesture moves one face, in order
-- The dock of six die faces, or keys 1–6
+- The dock of six die faces, or keys 1 to 6
 - Links: `/#skills`, `/#recent-work`, and so on
 
 ## Looking inside
