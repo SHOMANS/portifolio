@@ -59,7 +59,7 @@ const jsonLd = {
         addressLocality: "London",
         addressCountry: "GB",
       },
-      sameAs: [person.links.linkedin, person.links.github],
+      sameAs: [person.links.linkedin, person.links.github, person.links.discord],
       knowsAbout: ALL_SKILLS,
       knowsLanguage: SPOKEN,
       hasOccupation: {

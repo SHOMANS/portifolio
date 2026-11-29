@@ -16,6 +16,8 @@ export const person = {
     phone: "+44 7351 817127",
     /** Opens a WhatsApp chat with the phone number above. */
     whatsapp: "https://wa.me/447351817127",
+    /** Opens the Discord profile, where people can message or add you. */
+    discord: "https://discord.com/users/747733054264442921",
     linkedin: "https://www.linkedin.com/in/shomans",
     github: "https://github.com/shomans",
   },

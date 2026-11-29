@@ -33,7 +33,7 @@ export function AboutInside() {
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 export function ContactInside() {
-  const { email, phone, whatsapp, linkedin, github } = person.links;
+  const { email, phone, whatsapp, discord, linkedin, github } = person.links;
   const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, "");
   return (
     <div className={s.about}>
@@ -48,12 +48,6 @@ export function ContactInside() {
           <a href={telHref(phone)}>{phone}</a>
         </li>
         <li>
-          <span className={s.muted}>WhatsApp</span>
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-            Send a message
-          </a>
-        </li>
-        <li>
           <span className={s.muted}>LinkedIn</span>
           <a href={linkedin} target="_blank" rel="noopener noreferrer">
             {bare(linkedin)}
@@ -63,6 +57,18 @@ export function ContactInside() {
           <span className={s.muted}>GitHub</span>
           <a href={github} target="_blank" rel="noopener noreferrer">
             {bare(github)}
+          </a>
+        </li>
+        <li>
+          <span className={s.muted}>WhatsApp</span>
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+            Send a message
+          </a>
+        </li>
+        <li>
+          <span className={s.muted}>Discord</span>
+          <a href={discord} target="_blank" rel="noopener noreferrer">
+            Open my profile
           </a>
         </li>
       </ul>
@@ -171,7 +177,7 @@ export function SkillsDetail() {
 /* ---------- Face 6: contact and education ---------- */
 
 export function ContactSummary() {
-  const { email, phone, whatsapp, linkedin, github } = person.links;
+  const { email, phone, whatsapp, discord, linkedin, github } = person.links;
   return (
     <div className={s.contact}>
       <ul className={s.links}>
@@ -182,11 +188,6 @@ export function ContactSummary() {
           <a href={telHref(phone)}>{phone}</a>
         </li>
         <li>
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-            WhatsApp
-          </a>
-        </li>
-        <li>
           <a href={linkedin} target="_blank" rel="noopener noreferrer">
             LinkedIn
           </a>
@@ -194,6 +195,16 @@ export function ContactSummary() {
         <li>
           <a href={github} target="_blank" rel="noopener noreferrer">
             GitHub
+          </a>
+        </li>
+        <li>
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+            WhatsApp
+          </a>
+        </li>
+        <li>
+          <a href={discord} target="_blank" rel="noopener noreferrer">
+            Discord
           </a>
         </li>
       </ul>
