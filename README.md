@@ -128,16 +128,28 @@ You can also deploy from your machine with `npm run deploy` (after
 
 ## How it is put together
 
-- `src/lib/quaternion.ts` — rotation math that maps 1:1 onto CSS `matrix3d()`
-- `src/lib/die.ts` — where each face sits and which face is next in each direction
-- `src/components/Die/Die.tsx` — the die, input handling, dock, and the lid and camera flight for looking inside
-- `src/components/Die/geometry.ts` — the rounded edges and corners that make the die solid
-- `src/components/Die/lighting.ts` — key light, accent rim light and gloss, per surface per frame
-- `src/components/Die/motion.ts` — the springy settle when the die lands on a face
-- `src/components/Die/Conjure.tsx` — splits headings into letters so they can conjure themselves out of a glow when a face turns to you
-- `src/components/Die/Starfield.tsx` — the sky: Milky Way, nebulae, stars and nearby dust that streams past as the camera moves
-- `src/components/faces/` — what each face shows (server components)
-- `wrangler.jsonc`, `public/_headers` — hosting on Cloudflare
+| Path | What it does |
+| ---- | ------------ |
+| `src/content/profile.ts` | Everything the site says: roles, skills, education and contact details |
+| `src/app/page.tsx` | Which section sits on which face |
+| `src/app/layout.tsx` | Page metadata, fonts and the theme script that runs before first paint |
+| `src/app/opengraph-image.tsx`, `icon.tsx`, `apple-icon.tsx` | The share card and icons, drawn at build time |
+| `src/app/sitemap.ts`, `robots.ts`, `manifest.ts`, `llms.txt/` | Files for search engines, browsers and AI tools |
+| `src/lib/quaternion.ts` | Rotation maths that maps 1:1 onto CSS `matrix3d()` |
+| `src/lib/die.ts` | Where each face sits and which face is next in each direction |
+| `src/lib/themes.ts` | The colour themes and how the choice is remembered |
+| `src/lib/site.ts`, `structuredData.ts` | The site address, search wording and schema.org data |
+| `src/components/Die/Die.tsx` | The die itself: state, the frame loop, turning, dragging and the flight inside |
+| `src/components/Die/DieFace.tsx` | One face: its heading, summary and buttons under the light layers |
+| `src/components/Die/Interior.tsx` | The room inside, with the far wall and its "more below" arrow |
+| `src/components/Die/Controls.tsx` | The name, colour picker, arrows and dock around the die |
+| `src/components/Die/Conjure.tsx` | Splits headings into letters so they can conjure themselves out of a glow |
+| `src/components/Die/Starfield.tsx` | The sky: Milky Way, nebulae, stars and dust that streams past as the camera moves |
+| `src/components/Die/geometry.ts` | The rounded edges and corners that make the die solid |
+| `src/components/Die/lighting.ts` | Key light, accent rim light and gloss, per surface per frame |
+| `src/components/Die/motion.ts` | Easing and the springy settle when the die lands on a face |
+| `src/components/faces/` | What each face shows (server components) |
+| `wrangler.jsonc`, `public/_headers` | Hosting on Cloudflare |
 
 Each face is transformed on its own rather than rotating a shared parent:
 Chrome cannot hit-test the children of a preserve-3d parent that is edge-on to

@@ -43,9 +43,9 @@ export const DEFAULT_THEME: ThemeId = "teal";
  */
 export const SHOW_THEME_PICKER = true;
 
-export const THEME_STORAGE_KEY = "die-theme";
+const THEME_STORAGE_KEY = "die-theme";
 
-export function isThemeId(value: unknown): value is ThemeId {
+function isThemeId(value: unknown): value is ThemeId {
   return THEMES.some((t) => t.id === value);
 }
 

@@ -10,7 +10,6 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import {
@@ -35,39 +34,19 @@ import {
   type Quat,
   type Vec3,
 } from "@/lib/quaternion";
-import {
-  DEFAULT_THEME,
-  SHOW_THEME_PICKER,
-  THEMES,
-  readTheme,
-  subscribeTheme,
-  writeTheme,
-} from "@/lib/themes";
-import { Pips } from "../Pips";
-import { Conjure } from "./Conjure";
+import { DEFAULT_THEME, readTheme, subscribeTheme } from "@/lib/themes";
+import { REDUCED_MOTION_QUERY, useReducedMotion } from "@/lib/useReducedMotion";
+import { Dock, TopBar, TurnArrows } from "./Controls";
+import { DieFace } from "./DieFace";
 import { BEVEL, CORNERS, EDGES, partTransforms } from "./geometry";
+import { Interior } from "./Interior";
 import { glossSpot, light } from "./lighting";
 import { clamp, easeInOut, easeOutBack, easeOutCubic, spring } from "./motion";
 import { Starfield, type ViewState } from "./Starfield";
+import type { Arrival, FaceSpec, Labels } from "./types";
 import s from "./Die.module.css";
 
-export interface FaceSpec {
-  n: FaceNumber;
-  /** Used in the URL hash, e.g. #recent-work. */
-  slug: string;
-  /** Short name for the dock and the arrows. */
-  label: string;
-  /** Heading on the face. The intro face brings its own. */
-  title?: string;
-  /** Heading on the far wall inside. Defaults to `title`, then `label`. */
-  insideTitle?: string;
-  /** Printed on the outside of the face. */
-  summary: ReactNode;
-  /** On the far wall when you open this face and step inside the die. */
-  inside: ReactNode;
-  /** A button that turns the die to another face. */
-  turnTo?: { label: string; face: FaceNumber };
-}
+export type { FaceSpec } from "./types";
 
 type Phase = "pre" | "intro" | "ready";
 
@@ -106,22 +85,6 @@ interface Opening {
   duration: number;
 }
 
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribeReduced(cb: () => void) {
-  const m = window.matchMedia(REDUCED_QUERY);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-}
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribeReduced,
-    () => window.matchMedia(REDUCED_QUERY).matches,
-    () => false,
-  );
-}
-
 const ACROSS: Vec3 = [1, 0, 0];
 const DOWN: Vec3 = [0, 1, 0];
 const FORWARD: Vec3 = [0, 0, 1];
@@ -139,13 +102,6 @@ const CLOSE_MS = 1500;
 /** How far the die leans toward the mouse, and how soon it settles back flat. */
 const TILT_DEG = 4.5;
 const TILT_RELAX_MS = 1400;
-
-const ARROWS: { dir: Direction; className: string; path: string }[] = [
-  { dir: "up", className: s.up, path: "M6 15l6-6 6 6" },
-  { dir: "right", className: s.right, path: "M9 6l6 6-6 6" },
-  { dir: "down", className: s.down, path: "M6 9l6 6 6-6" },
-  { dir: "left", className: s.left, path: "M15 6l-6 6 6 6" },
-];
 
 /** Write the lighting for one surface to its CSS custom properties. */
 function setLight(el: HTMLElement, normal: Vec3, suffix = "") {
@@ -171,22 +127,12 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const [moved, setMoved] = useState(false);
   /** The face you have stepped into, from the moment its lid starts to open until it shuts. */
   const [inside, setInside] = useState<FaceNumber | null>(null);
-  /** Whether the far wall has more to read below. */
-  const [moreBelow, setMoreBelow] = useState(false);
   /**
-   * The face that just arrived and how its text greets you (see "Text that
-   * conjures itself" in Die.module.css):
-   * - "conjure": the text appears out of nothing. Only the first time a face
-   *   turns to you, and only if it was out of view, so you never see text
-   *   you have already read disappear.
-   * - "kindle": the text stays put and a glow runs through the heading.
-   * - "intro": the fly-in, which kindles the name as the die lands.
-   * Null until the intro starts, so the text is plainly visible without JavaScript.
+   * The face that just turned to you and how its text greets you (see
+   * Arrival). Null until the intro starts, so the text is plainly visible
+   * without JavaScript.
    */
-  const [arrival, setArrival] = useState<{
-    n: FaceNumber;
-    how: "intro" | "conjure" | "kindle";
-  } | null>(null);
+  const [arrival, setArrival] = useState<{ n: FaceNumber; how: Arrival } | null>(null);
   /** Faces that have already turned to you during this visit. */
   const seen = useRef(new Set<FaceNumber>());
 
@@ -194,7 +140,6 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const cameraRef = useRef<HTMLDivElement>(null);
   const cubeRef = useRef<HTMLDivElement>(null);
   const farWallRef = useRef<HTMLElement>(null);
-  const moreBelowRef = useRef<HTMLButtonElement>(null);
   const faceEls = useRef<Partial<Record<FaceNumber, HTMLElement | null>>>({});
   /** Per-face light layers, driven by opacity and transform only so text never repaints. */
   const faceLights = useRef<
@@ -207,7 +152,6 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const cornerEls = useRef<(HTMLElement | null)[]>([]);
   /** Static transforms of the edges and corners, rebuilt when the die is resized. */
   const parts = useRef(partTransforms(520));
-  const insideBodies = useRef<Partial<Record<FaceNumber, HTMLElement | null>>>({});
 
   // Animation state lives in refs so a turn never re-renders React.
   const view = useRef<ViewState>({ q: IDENTITY, warp: 1, camDist: OUTSIDE_LENS + HALF_DEPTH, lens: OUTSIDE_LENS, size: 520 });
@@ -545,34 +489,6 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     if (el?.isConnected) el.focus({ preventScroll: true });
   }, [inside]);
 
-  // Show the "more below" arrow while the far wall has more to read.
-  useEffect(() => {
-    if (!inside) return;
-    const body = insideBodies.current[inside];
-    if (!body) return;
-    const check = () => {
-      const more = body.scrollHeight - body.clientHeight - body.scrollTop > 12;
-      // Don't hide the arrow while it has focus: hand focus to the text it scrolled.
-      if (!more && document.activeElement === moreBelowRef.current) {
-        body.focus({ preventScroll: true });
-      }
-      setMoreBelow(more);
-    };
-    body.addEventListener("scroll", check, { passive: true });
-    // Fires once straight away, and again if the wall or its content resizes.
-    const ro = new ResizeObserver(check);
-    ro.observe(body);
-    return () => {
-      body.removeEventListener("scroll", check);
-      ro.disconnect();
-    };
-  }, [inside]);
-
-  const scrollFarWall = () => {
-    const body = inside ? insideBodies.current[inside] : null;
-    body?.scrollBy({ top: body.clientHeight * 0.7, behavior: reduced ? "auto" : "smooth" });
-  };
-
   // Measure the die, then fly it in from deep space.
   useEffect(() => {
     const cube = cubeRef.current;
@@ -594,7 +510,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
 
     const start = requestAnimationFrame(() => {
       measure();
-      reducedRef.current = window.matchMedia(REDUCED_QUERY).matches;
+      reducedRef.current = window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
       const fromHash = faces.find((f) => `#${f.slug}` === window.location.hash)?.n ?? 1;
       activeRef.current = fromHash;
@@ -799,13 +715,19 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     w.lockUntil = now + (motion.current?.duration ?? 500) + 120;
   };
 
-  const around = useMemo(
-    () =>
-      Object.fromEntries(ARROWS.map(({ dir }) => [dir, neighbour(active, dir)])) as Record<
-        Direction,
-        FaceNumber
-      >,
-    [active],
+  /** Keep each face's element and its light layers, for paint(). */
+  const registerFace = useCallback((n: FaceNumber, el: HTMLElement | null) => {
+    faceEls.current[n] = el;
+    const pick = (name: string) => el?.querySelector<HTMLElement>(`.${name}`);
+    const gloss = pick(s.gloss);
+    const rim = pick(s.rim);
+    const shade = pick(s.shade);
+    faceLights.current[n] = gloss && rim && shade ? { gloss, rim, shade } : undefined;
+  }, []);
+
+  const labels = useMemo(
+    () => Object.fromEntries(faces.map((f) => [f.n, f.label])) as Labels,
+    [faces],
   );
   const ready = phase === "ready";
   const outsideUi = phase !== "pre" && inside === null;
@@ -822,41 +744,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     >
       <Starfield view={view} reducedMotion={reduced} theme={theme} />
 
-      <header className={`${s.topbar} ${s.chrome}`}>
-        <button
-          type="button"
-          className={s.wordmark}
-          onClick={() => goTo(1)}
-          inert={!outsideUi || active === 1}
-          data-hidden={active === 1 ? "" : undefined}
-        >
-          Mohammed Shoman
-        </button>
-
-        {SHOW_THEME_PICKER && (
-          <div className={s.themes} role="group" aria-label="Die colour" inert={!outsideUi}>
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={s.swatch}
-                aria-label={t.label}
-                aria-pressed={theme === t.id}
-                title={t.label}
-                onClick={() => writeTheme(t.id)}
-                style={
-                  {
-                    "--swatch-face": t.swatch.face,
-                    "--swatch-pip": t.swatch.pip,
-                  } as CSSProperties
-                }
-              >
-                <span className={s.swatchPip} />
-              </button>
-            ))}
-          </div>
-        )}
-      </header>
+      <TopBar active={active} theme={theme} interactive={outsideUi} onHome={() => goTo(1)} />
 
       <div
         className={s.scene}
@@ -905,183 +793,34 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
                 />
               ))}
 
-              {faces.map((f) => {
-                const isActive = f.n === active;
-                const turn = f.turnTo;
-                return (
-                  <section
-                    key={f.n}
-                    ref={(el) => {
-                      faceEls.current[f.n] = el;
-                      const pick = (name: string) => el?.querySelector<HTMLElement>(`.${name}`);
-                      const gloss = pick(s.gloss);
-                      const rim = pick(s.rim);
-                      const shade = pick(s.shade);
-                      faceLights.current[f.n] = gloss && rim && shade ? { gloss, rim, shade } : undefined;
-                    }}
-                    className={s.face}
-                    data-tone={PLACEMENT[f.n].tone}
-                    style={{ "--place": PLACEMENT[f.n].css } as CSSProperties}
-                    aria-label={`${f.label}, face ${f.n} of 6`}
-                    data-arrived={arrival?.n === f.n ? arrival.how : undefined}
-                    inert={!isActive || inside !== null}
-                    onClick={(e) => {
-                      // Like the first version: click a face to open it.
-                      if ((e.target as Element).closest("a, button")) return;
-                      openFace(f.n);
-                    }}
-                  >
-                    <span className={s.gloss} aria-hidden="true" />
-                    <span className={s.rim} aria-hidden="true" />
-                    <div className={s.faceInner}>
-                      <div className={s.faceHead}>
-                        {f.title && (
-                          <h2 className={s.faceTitle}>
-                            <Conjure text={f.title} />
-                          </h2>
-                        )}
-                        <Pips n={f.n} className={s.facePips} engraved />
-                      </div>
-                      <div className={s.faceBody}>{f.summary}</div>
-                      <div className={s.actions}>
-                        <button
-                          type="button"
-                          className={s.more}
-                          data-open=""
-                          onClick={() => openFace(f.n)}
-                        >
-                          Look inside
-                        </button>
-                        {turn && (
-                          <button
-                            type="button"
-                            className={s.secondaryAction}
-                            onClick={() => goTo(turn.face)}
-                          >
-                            {turn.label}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <span className={s.shade} aria-hidden="true" />
-                  </section>
-                );
-              })}
+              {faces.map((f) => (
+                <DieFace
+                  key={f.n}
+                  face={f}
+                  usable={f.n === active && inside === null}
+                  arrival={arrival?.n === f.n ? arrival.how : undefined}
+                  register={registerFace}
+                  onOpen={openFace}
+                  onTurn={goTo}
+                />
+              ))}
 
-              {/*
-                The inside of the die. Always in the page so search engines and
-                screen readers get the full CV; shown only once you open a face.
-              */}
-              <div className={s.interior} data-tone={PLACEMENT[roomFace].tone} hidden={!inside}>
-                <div className={`${s.wall} ${s.wallLeft}`} aria-hidden="true" />
-                <div className={`${s.wall} ${s.wallRight}`} aria-hidden="true" />
-                <div className={`${s.wall} ${s.wallTop}`} aria-hidden="true" />
-                <div className={`${s.wall} ${s.wallFloor}`} aria-hidden="true">
-                  <Pips n={roomFace} className={s.floorPips} />
-                </div>
-                <section
-                  ref={farWallRef}
-                  className={`${s.wall} ${s.wallFar}`}
-                  role={inside ? "dialog" : undefined}
-                  aria-modal={inside ? "true" : undefined}
-                  aria-labelledby={inside ? `inside-title-${inside}` : undefined}
-                  tabIndex={-1}
-                >
-                  {faces.map((f) => (
-                    <article key={f.n} className={s.insideArticle} hidden={f.n !== roomFace}>
-                      <header className={s.insideHead}>
-                        <Pips n={f.n} className={s.insidePips} engraved />
-                        <h2 id={`inside-title-${f.n}`} className={s.insideTitle}>
-                          <Conjure text={f.insideTitle ?? f.title ?? f.label} />
-                        </h2>
-                        <button type="button" className={s.close} onClick={stepOut}>
-                          Step out
-                        </button>
-                      </header>
-                      <div
-                        className={s.insideBody}
-                        ref={(el) => {
-                          insideBodies.current[f.n] = el;
-                        }}
-                        // Focusable so the keyboard can scroll it.
-                        tabIndex={0}
-                        role="region"
-                        aria-labelledby={`inside-title-${f.n}`}
-                      >
-                        {f.inside}
-                      </div>
-                    </article>
-                  ))}
-                  <button
-                    ref={moreBelowRef}
-                    type="button"
-                    className={s.moreBelow}
-                    data-visible={inside && moreBelow ? "" : undefined}
-                    inert={!(inside && moreBelow)}
-                    aria-label="Scroll down for more"
-                    onClick={scrollFarWall}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M6 7l6 6 6-6M6 13l6 6 6-6" />
-                    </svg>
-                  </button>
-                </section>
-              </div>
+              <Interior
+                faces={faces}
+                inside={inside}
+                roomFace={roomFace}
+                wallRef={farWallRef}
+                reducedMotion={reduced}
+                onStepOut={stepOut}
+              />
             </div>
           </div>
 
-          {ARROWS.map(({ dir, className, path }) => {
-            const to = around[dir];
-            return (
-              <button
-                key={dir}
-                type="button"
-                className={`${s.arrow} ${className} ${s.chrome}`}
-                onClick={() => goTo(to)}
-                aria-label={`Turn ${dir} to ${byNumber[to].label}`}
-                inert={!outsideUi}
-                data-nodrag=""
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d={path}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className={s.arrowLabel}>{byNumber[to].label}</span>
-              </button>
-            );
-          })}
+          <TurnArrows active={active} labels={labels} interactive={outsideUi} onTurn={goTo} />
         </div>
       </div>
 
-      <footer className={`${s.dockbar} ${s.chrome}`} inert={!outsideUi}>
-        <nav aria-label="Faces of the die">
-          <ul className={s.dock}>
-            {FACE_NUMBERS.map((n) => (
-              <li key={n}>
-                <button
-                  type="button"
-                  className={s.dockBtn}
-                  onClick={() => goTo(n)}
-                  aria-current={active === n ? "true" : undefined}
-                >
-                  <Pips n={n} className={s.dockPips} />
-                  <span className={s.dockLabel}>{byNumber[n].label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <p className={s.hint} data-hidden={moved ? "" : undefined}>
-          <span className={s.hintPointer}>Drag to turn the die. Click a face to look inside.</span>
-          <span className={s.hintTouch}>Swipe to turn the die. Tap a face to look inside.</span>
-        </p>
-      </footer>
+      <Dock active={active} labels={labels} interactive={outsideUi} moved={moved} onGo={goTo} />
 
       <p className={s.srOnly} aria-live="polite">
         {!ready

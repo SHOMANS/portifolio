@@ -78,7 +78,7 @@ export const CORNERS: CornerPart[] = [-1, 1].flatMap((sx) =>
 );
 
 /** Size in pixels of an edge strip (width × height) and a corner (width × height). */
-export function partSizes(size: number) {
+function partSizes(size: number) {
   const r = size * BEVEL;
   const chamfer = Math.SQRT2 * r;
   return {

@@ -1,0 +1,315 @@
+/*
+ * The controls around the die: the name and colour picker at the top, the
+ * arrows beside the die, and the dock of faces. They step away while you
+ * are inside the die. The room they leave the die is set in Die.module.css
+ * (--band, --dock-h, --side); keep the two files' media queries in step.
+ */
+
+.chrome {
+  transition: opacity 0.6s ease;
+}
+
+/* While you are inside the die. data-inside is set on the page root in Die.tsx. */
+[data-inside] .chrome {
+  opacity: 0;
+}
+
+/* Floats over the top band, so the up arrow can sit between the name and the colours. */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 18px 24px 0;
+}
+
+/* Theme picker: one tiny die per theme, in that theme's face and pip colours. */
+.themes {
+  display: flex;
+  gap: 4px;
+  margin: -4px -4px 0 0;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.swatch::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--swatch-face);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--ink-rgb) / 0.25),
+    inset -2px -3px 4px rgb(0 0 0 / 0.25);
+  transition: transform 0.2s ease;
+}
+
+.swatchPip {
+  /* Positioned so it stays above the swatch when the hover scale lifts it. */
+  position: relative;
+  grid-area: 1 / 1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--swatch-pip);
+}
+
+.swatch:hover::before {
+  transform: scale(1.1);
+}
+
+.swatch[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+
+.wordmark {
+  font-size: 17px;
+  font-weight: 680;
+  font-variation-settings: "wdth" 80;
+  color: var(--ink);
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: 8px;
+  transition: opacity 0.4s ease, color 0.2s ease;
+}
+
+.wordmark:hover {
+  color: var(--signal);
+}
+
+.wordmark[data-hidden] {
+  opacity: 0;
+}
+
+/* ---------- arrows around the die ---------- */
+
+.arrow {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--ink-dim);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 0.9s ease, color 0.2s ease;
+}
+
+.arrow svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--signal);
+}
+
+.arrow:hover {
+  color: var(--ink);
+}
+
+/* Just outside the die's rounded edges (which reach about a bevel past the face). */
+.up {
+  bottom: calc(100% + var(--bevel) + 4px);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.down {
+  top: calc(100% + var(--bevel) + 4px);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.left {
+  right: calc(100% + var(--bevel) + 16px);
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.right {
+  left: calc(100% + var(--bevel) + 16px);
+  top: 50%;
+  translate: 0 -50%;
+  flex-direction: row-reverse;
+}
+
+/* ---------- dock ---------- */
+
+.dockbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 20px;
+}
+
+.dock {
+  list-style: none;
+  display: flex;
+  gap: 4px;
+}
+
+.dockBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 76px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.dockPips {
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  border-radius: 7px;
+  border: 1px solid var(--hairline-strong);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.dockBtn:hover {
+  color: var(--ink);
+}
+
+.dockBtn:hover .dockPips {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.dockBtn[aria-current="true"] {
+  color: var(--ink);
+}
+
+.dockBtn[aria-current="true"] .dockPips {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--on-signal);
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--ink-dim);
+  transition: opacity 0.6s ease;
+}
+
+.hint[data-hidden] {
+  opacity: 0;
+}
+
+.hintTouch {
+  display: none;
+}
+
+@media (hover: none) {
+  .hintPointer {
+    display: none;
+  }
+
+  .hintTouch {
+    display: inline;
+  }
+}
+
+/* Wide screens: the dock stands on the left as a column. */
+@media (min-aspect-ratio: 3/2) and (min-width: 1000px) and (min-height: 520px) {
+  .dockbar {
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    translate: 0 -50%;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .dock {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dockBtn {
+    flex-direction: row;
+    gap: 12px;
+    min-width: 0;
+    padding: 6px 14px 6px 6px;
+    font-size: 13.5px;
+  }
+
+  .hint {
+    max-width: 15em;
+    padding-left: 8px;
+    line-height: 1.45;
+  }
+}
+
+/* Tablets and narrow windows: no room for the arrows beside the die. */
+@media (max-width: 999px) {
+  .left,
+  .right {
+    display: none;
+  }
+}
+
+/* Phones: icons only. */
+@media (max-width: 720px) {
+  .topbar {
+    padding: 14px 18px 0;
+    min-height: 46px;
+  }
+
+  .arrowLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .arrow {
+    padding: 4px;
+  }
+
+  .dockBtn {
+    min-width: 44px;
+    padding: 6px 4px;
+  }
+
+  .dockLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrome,
+  .arrow {
+    transition: none;
+  }
+}

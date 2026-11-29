@@ -54,7 +54,7 @@ export function restingOrientation(face: FaceNumber): Quat {
  * Screen-space quarter turns. "right" means "show me what is to the right",
  * so the cube turns its right-hand face toward the viewer.
  */
-export const TURN: Record<Direction, Quat> = {
+const TURN: Record<Direction, Quat> = {
   right: rotY(-90),
   left: rotY(90),
   up: rotX(-90),

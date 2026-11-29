@@ -18,6 +18,9 @@ export const SITE_URL = (
   "http://localhost:3000"
 ).replace(/\/+$/, "");
 
+/** Last time the CV content changed; tells search engines the profile is current. */
+export const CONTENT_UPDATED = "2026-11-29";
+
 /** Shown as the page title in search results (keep it under ~60 characters). */
 export const SEO_TITLE = `${person.name} | Full-Stack Engineer, React & Next.js, London`;
 
@@ -45,7 +48,7 @@ export const SEO_KEYWORDS = [
 export const ALL_SKILLS = [...new Set(skills.flatMap((g) => g.all))];
 
 /** Language names with their ISO codes, for structured data. */
-export const LANGUAGE_CODES: Record<string, string> = { Arabic: "ar", English: "en" };
+const LANGUAGE_CODES: Record<string, string> = { Arabic: "ar", English: "en" };
 
 export const SPOKEN = languages.map((l) => ({
   "@type": "Language",
