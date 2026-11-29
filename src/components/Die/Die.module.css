@@ -1,15 +1,28 @@
 /* ---------- layout ---------- */
 
 .root {
-  --size: min(520px, 78vw, calc(100svh - 300px));
+  /* Room above and below the die for the up and down arrows. */
+  --band: 52px;
+  /* Height of the dock and hint under the die (0 when the dock moves to the side). */
+  --dock-h: 111px;
+  /* Room on each side of the die for the left and right arrows (and the dock, when it is there). */
+  --side: 130px;
+  /*
+   * The die takes all the room the controls leave, as big as the screen
+   * allows. 1.12 is the die's full outline relative to a face: the
+   * rounded edges add a bevel (0.06) on each side.
+   */
+  --size: min(
+    calc((100svh - var(--dock-h) - 2 * var(--band)) / 1.12),
+    calc((100vw - 2 * var(--side)) / 1.12)
+  );
   /* Edge radius of the die. 0.06 must match BEVEL in geometry.ts. */
   --bevel: calc(var(--size) * 0.06);
-  --gap: calc(var(--size) * 0.17);
 
   position: relative;
   height: 100svh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
 }
 
@@ -37,8 +50,12 @@
   transition: opacity 0.6s ease;
 }
 
+/* Floats over the top band, so the up arrow can sit between the name and the colours. */
 .topbar {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   align-items: flex-start;
@@ -191,7 +208,7 @@
     inset 0 0 calc(var(--size) * 0.06) rgb(0 0 0 / 0.18),
     inset 0 0 0 1px rgb(var(--signal-rgb) / 0.12);
   container: face / inline-size;
-  font-size: clamp(12.5px, calc(var(--size) * 0.0285), 15px);
+  font-size: clamp(12.5px, calc(var(--size) * 0.0285), 22px);
   line-height: 1.4;
   overflow: hidden;
   pointer-events: auto;
@@ -427,26 +444,27 @@
   color: var(--ink);
 }
 
+/* Just outside the die's rounded edges (which reach about a bevel past the face). */
 .up {
-  bottom: calc(100% + var(--gap) * 0.55);
+  bottom: calc(100% + var(--bevel) + 4px);
   left: 50%;
   translate: -50% 0;
 }
 
 .down {
-  top: calc(100% + var(--gap) * 0.55);
+  top: calc(100% + var(--bevel) + 4px);
   left: 50%;
   translate: -50% 0;
 }
 
 .left {
-  right: calc(100% + var(--gap));
+  right: calc(100% + var(--bevel) + 16px);
   top: 50%;
   translate: 0 -50%;
 }
 
 .right {
-  left: calc(100% + var(--gap));
+  left: calc(100% + var(--bevel) + 16px);
   top: 50%;
   translate: 0 -50%;
   flex-direction: row-reverse;
@@ -533,6 +551,47 @@
 
   .hintTouch {
     display: inline;
+  }
+}
+
+/*
+ * Wide screens: the dock stands on the left as a column, so the die can
+ * take nearly the full height. --side leaves room for the dock and the
+ * left arrow beside it.
+ */
+@media (min-aspect-ratio: 3/2) and (min-width: 1000px) and (min-height: 520px) {
+  .root {
+    --dock-h: 0px;
+    --side: 350px;
+  }
+
+  .dockbar {
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    translate: 0 -50%;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .dock {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dockBtn {
+    flex-direction: row;
+    gap: 12px;
+    min-width: 0;
+    padding: 6px 14px 6px 6px;
+    font-size: 13.5px;
+  }
+
+  .hint {
+    max-width: 15em;
+    padding-left: 8px;
+    line-height: 1.45;
   }
 }
 
@@ -650,7 +709,7 @@
   box-shadow:
     inset 0 0 0 1px rgb(var(--signal-rgb) / 0.18),
     inset 0 0 calc(var(--size) * 0.12) var(--depth-shadow);
-  font-size: clamp(12.5px, calc(var(--size) * 0.029), 15.5px);
+  font-size: clamp(12.5px, calc(var(--size) * 0.029), 20px);
   line-height: 1.5;
   pointer-events: auto;
   user-select: text;
@@ -793,9 +852,27 @@
 
 /* ---------- small screens ---------- */
 
-@media (max-width: 720px) {
+/*
+ * Tablets and narrow windows: the die is worth more than the side arrows.
+ * Swipe, drag, the dock and the arrow keys still turn it left and right.
+ */
+@media (max-width: 999px) {
   .root {
-    --size: min(84vw, calc(100svh - 250px));
+    --side: 24px;
+  }
+
+  .left,
+  .right {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  /* No arrows beside the die, so it can span nearly the full width. */
+  .root {
+    --band: 44px;
+    --dock-h: 86px;
+    --side: 12px;
   }
 
   .topbar {
@@ -814,12 +891,6 @@
 
   .arrow {
     padding: 4px;
-  }
-
-  /* No room beside the die on a phone: swipe or use the dock instead. */
-  .left,
-  .right {
-    display: none;
   }
 
   .dockBtn {
