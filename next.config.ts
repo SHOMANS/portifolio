@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   // The whole site is static, so it is exported as plain files into out/
   // and served from Cloudflare's edge with no server (see wrangler.jsonc).
   output: "export",
+  // Don't generate AGENTS.md (notes for AI coding tools) on `next dev`.
+  agentRules: false,
 };
 
 export default nextConfig;
