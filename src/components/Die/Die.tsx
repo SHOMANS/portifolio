@@ -17,6 +17,7 @@ import {
   FACE_NUMBERS,
   PLACEMENT,
   neighbour,
+  normalOf,
   restingOrientation,
   type Direction,
   type FaceNumber,
@@ -43,6 +44,7 @@ import {
   writeTheme,
 } from "@/lib/themes";
 import { Pips } from "../Pips";
+import { Conjure } from "./Conjure";
 import { BEVEL, CORNERS, EDGES, partTransforms } from "./geometry";
 import { glossSpot, light } from "./lighting";
 import { clamp, easeInOut, easeOutBack, easeOutCubic, spring } from "./motion";
@@ -171,6 +173,22 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const [inside, setInside] = useState<FaceNumber | null>(null);
   /** Whether the far wall has more to read below. */
   const [moreBelow, setMoreBelow] = useState(false);
+  /**
+   * The face that just arrived and how its text greets you (see "Text that
+   * conjures itself" in Die.module.css):
+   * - "conjure": the text appears out of nothing. Only the first time a face
+   *   turns to you, and only if it was out of view, so you never see text
+   *   you have already read disappear.
+   * - "kindle": the text stays put and a glow runs through the heading.
+   * - "intro": the fly-in, which kindles the name as the die lands.
+   * Null until the intro starts, so the text is plainly visible without JavaScript.
+   */
+  const [arrival, setArrival] = useState<{
+    n: FaceNumber;
+    how: "intro" | "conjure" | "kindle";
+  } | null>(null);
+  /** Faces that have already turned to you during this visit. */
+  const seen = useRef(new Set<FaceNumber>());
 
   const rigRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
@@ -421,6 +439,15 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       const to = restingOrientation(target);
       activeRef.current = target;
       setActive(target);
+
+      // How much of the face already shows: 1 facing you, 0 edge-on. A face
+      // half dragged into view, or turned back to mid-turn, is already
+      // visible, so hiding its text to conjure it would look like a glitch.
+      const facing = rotate(shownQ.current, normalOf(target))[2];
+      const how = !seen.current.has(target) && facing < 0.3 ? "conjure" : "kindle";
+      seen.current.add(target);
+      // Settling back onto the same face keeps its text as it is.
+      setArrival((a) => (a?.n === target ? a : { n: target, how }));
       if (!settle) setMoved(true);
 
       const slug = byNumber[target]?.slug;
@@ -589,6 +616,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         turns: Math.PI * 5,
       };
       setPhase("intro");
+      seen.current.add(fromHash);
+      setArrival({ n: fromHash, how: "intro" });
       kick();
     });
 
@@ -894,6 +923,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
                     data-tone={PLACEMENT[f.n].tone}
                     style={{ "--place": PLACEMENT[f.n].css } as CSSProperties}
                     aria-label={`${f.label}, face ${f.n} of 6`}
+                    data-arrived={arrival?.n === f.n ? arrival.how : undefined}
                     inert={!isActive || inside !== null}
                     onClick={(e) => {
                       // Like the first version: click a face to open it.
@@ -905,7 +935,11 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
                     <span className={s.rim} aria-hidden="true" />
                     <div className={s.faceInner}>
                       <div className={s.faceHead}>
-                        {f.title && <h2 className={s.faceTitle}>{f.title}</h2>}
+                        {f.title && (
+                          <h2 className={s.faceTitle}>
+                            <Conjure text={f.title} />
+                          </h2>
+                        )}
                         <Pips n={f.n} className={s.facePips} engraved />
                       </div>
                       <div className={s.faceBody}>{f.summary}</div>
@@ -958,7 +992,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
                       <header className={s.insideHead}>
                         <Pips n={f.n} className={s.insidePips} engraved />
                         <h2 id={`inside-title-${f.n}`} className={s.insideTitle}>
-                          {f.insideTitle ?? f.title ?? f.label}
+                          <Conjure text={f.insideTitle ?? f.title ?? f.label} />
                         </h2>
                         <button type="button" className={s.close} onClick={stepOut}>
                           Step out

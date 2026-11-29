@@ -852,6 +852,163 @@
   white-space: nowrap;
 }
 
+/* ---------- text that conjures itself ---------- */
+
+/*
+ * How a face's text greets you when it arrives (data-arrived, set in
+ * Die.tsx):
+ * - "conjure", the first time a face turns to you: the heading's letters
+ *   condense from a glow one after another (see Conjure.tsx), then each
+ *   block of text rises out of a blur. Also every time you step inside.
+ * - "kindle", when you come back to a face, or it was already in view: the
+ *   text stays where it is and a glow runs through the heading.
+ * - "intro", the fly-in: the name kindles as the die lands. The text is
+ *   visible throughout, so the page counts as loaded the moment it appears.
+ * --t0 is when it starts: as the face swings in, or once the lid is open.
+ */
+
+/* The glow's colour: the theme's accent, unless the theme sets its own. */
+.face,
+.wallFar {
+  --glow: var(--glow-rgb, var(--signal-rgb));
+}
+
+.face[data-arrived="conjure"] {
+  --t0: 160ms;
+}
+
+.face[data-arrived="kindle"] {
+  --t0: 250ms;
+}
+
+.face[data-arrived="intro"] {
+  --t0: 1500ms;
+}
+
+.wallFar {
+  --t0: 650ms;
+}
+
+/* Only for people who have not asked their system for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .face[data-arrived="conjure"] .letter,
+  .wallFar .letter {
+    animation: conjure 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--t0) + var(--i) * 38ms);
+  }
+
+  .face[data-arrived="kindle"] .letter,
+  .face[data-arrived="intro"] .letter {
+    animation: kindle 1.1s ease-out both;
+    animation-delay: calc(var(--t0) + var(--i) * 55ms);
+  }
+
+  .face[data-arrived="conjure"] .facePips,
+  .face[data-arrived="conjure"] .faceBody > * > :not([data-conjure]),
+  .face[data-arrived="conjure"] .actions,
+  .wallFar .insidePips,
+  .wallFar .close,
+  .wallFar .insideBody > * > * {
+    animation: materialize 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--t0) + 120ms + var(--n, 1) * 110ms);
+  }
+}
+
+.face .facePips,
+.wallFar .insidePips {
+  --n: 0;
+}
+
+.face .actions,
+.wallFar .close {
+  --n: 6;
+}
+
+.faceBody > * > :nth-child(2),
+.insideBody > * > :nth-child(2) {
+  --n: 2;
+}
+
+.faceBody > * > :nth-child(3),
+.insideBody > * > :nth-child(3) {
+  --n: 3;
+}
+
+.faceBody > * > :nth-child(4),
+.insideBody > * > :nth-child(4) {
+  --n: 4;
+}
+
+.faceBody > * > :nth-child(n + 5),
+.insideBody > * > :nth-child(n + 5) {
+  --n: 5;
+}
+
+/* A letter: out of a blur, lit in the glow colour, then cooling to the ink. */
+@keyframes conjure {
+  0% {
+    opacity: 0;
+    filter: blur(0.3em);
+    color: rgb(var(--glow));
+    text-shadow: 0 0 0.8em rgb(var(--glow) / 0);
+  }
+
+  40% {
+    opacity: 1;
+    filter: blur(0);
+    color: rgb(var(--glow));
+    text-shadow:
+      0 0 0.12em rgb(var(--glow) / 0.9),
+      0 0 0.55em rgb(var(--glow) / 0.75);
+  }
+
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    color: var(--ink);
+    text-shadow: 0 0 0.55em rgb(var(--glow) / 0);
+  }
+}
+
+/* A letter already in place: lights up in the glow colour, then cools to the ink. */
+@keyframes kindle {
+  0%,
+  100% {
+    color: var(--ink);
+    text-shadow: 0 0 0.55em rgb(var(--glow) / 0);
+  }
+
+  35% {
+    color: rgb(var(--glow));
+    text-shadow:
+      0 0 0.12em rgb(var(--glow) / 0.9),
+      0 0 0.55em rgb(var(--glow) / 0.75);
+  }
+}
+
+/* A block of text: rises out of a blur with a faint glow. */
+@keyframes materialize {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 0.5em;
+    text-shadow: 0 0 0.6em rgb(var(--glow) / 0);
+  }
+
+  55% {
+    opacity: 1;
+    filter: blur(0);
+    text-shadow: 0 0 0.6em rgb(var(--glow) / 0.35);
+  }
+
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    translate: 0 0;
+    text-shadow: 0 0 0.6em rgb(var(--glow) / 0);
+  }
+}
+
 /* ---------- small screens ---------- */
 
 /*

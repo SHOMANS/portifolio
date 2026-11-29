@@ -6,6 +6,7 @@ import {
   skills,
   type Role,
 } from "@/content/profile";
+import { Conjure } from "../Die/Conjure";
 import s from "./faces.module.css";
 
 /* ---------- Inside face 1 ---------- */
@@ -75,10 +76,11 @@ export function IntroSummary() {
   const [first, ...rest] = person.name.split(" ");
   return (
     <div className={s.intro}>
-      <h1 className={s.name}>
-        {first}
+      {/* data-conjure: the letters animate one by one, not the whole heading. */}
+      <h1 className={s.name} data-conjure="">
+        <Conjure text={first} />
         <br />
-        {rest.join(" ")}
+        <Conjure text={rest.join(" ")} from={first.length} />
       </h1>
       <p className={s.role}>
         {person.role}, {person.location.split(",")[0]}

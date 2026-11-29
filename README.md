@@ -134,6 +134,7 @@ You can also deploy from your machine with `npm run deploy` (after
 - `src/components/Die/geometry.ts` — the rounded edges and corners that make the die solid
 - `src/components/Die/lighting.ts` — key light, accent rim light and gloss, per surface per frame
 - `src/components/Die/motion.ts` — the springy settle when the die lands on a face
+- `src/components/Die/Conjure.tsx` — splits headings into letters so they can conjure themselves out of a glow when a face turns to you
 - `src/components/Die/Starfield.tsx` — the sky: Milky Way, nebulae, stars and nearby dust that streams past as the camera moves
 - `src/components/faces/` — what each face shows (server components)
 - `wrangler.jsonc`, `public/_headers` — hosting on Cloudflare

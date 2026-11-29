@@ -138,6 +138,8 @@
   --ink-dim: #3a434f;
   --signal: #9c1b22;
   --signal-rgb: 156 27 34;
+  /* Conjured text glows gold here: a red glow reads as a smudge on a light face. */
+  --glow-rgb: 196 138 36;
   --on-signal: #fff8f2;
 
   --face-light: 0%;
