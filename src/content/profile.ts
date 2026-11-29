@@ -169,8 +169,33 @@ export const skills: SkillGroup[] = [
   },
   {
     name: "Backend and data",
-    top: ["Node.js", "NestJS", "PostgreSQL", "MongoDB"],
-    all: ["Node.js", "NestJS", "Express.js", "REST APIs", "PostgreSQL", "MongoDB", "Redis"],
+    top: ["Node.js", "NestJS", "FastAPI", "PostgreSQL"],
+    all: [
+      "Node.js",
+      "NestJS",
+      "Express.js",
+      "Python",
+      "FastAPI",
+      "REST APIs",
+      "PostgreSQL",
+      "MongoDB",
+      "Redis",
+    ],
+  },
+  {
+    name: "Data science and AI",
+    top: ["Python", "pandas", "scikit-learn", "Keras"],
+    all: [
+      "Python",
+      "pandas",
+      "NumPy",
+      "scikit-learn",
+      "Keras",
+      "Matplotlib",
+      "Seaborn",
+      "OpenAI API",
+      "Google Document AI",
+    ],
   },
   {
     name: "Mobile",
@@ -191,11 +216,6 @@ export const skills: SkillGroup[] = [
     name: "Testing",
     top: ["Jest", "Testing Library", "Cypress"],
     all: ["Jest", "React Testing Library", "Cypress"],
-  },
-  {
-    name: "AI integrations",
-    top: ["OpenAI API", "Document AI"],
-    all: ["OpenAI API", "Google Document AI"],
   },
 ];
 

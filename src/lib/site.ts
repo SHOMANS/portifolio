@@ -36,7 +36,9 @@ export const SEO_KEYWORDS = [
   "Node.js",
   "NestJS",
   "React Native",
-  "AI integrations",
+  "Python",
+  "FastAPI",
+  "data science and AI",
 ];
 
 /** Every skill on the CV, flattened, for structured data. */
