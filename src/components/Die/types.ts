@@ -4,7 +4,7 @@ import type { FaceNumber } from "@/lib/die";
 /** One face of the die: what it says outside, and what is inside it. */
 export interface FaceSpec {
   n: FaceNumber;
-  /** Used in the URL hash, e.g. #recent-work. */
+  /** Used in the URL hash, e.g. #experience. */
   slug: string;
   /** Short name for the dock and the arrows. */
   label: string;

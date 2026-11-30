@@ -9,12 +9,13 @@ import {
   SkillsDetail,
   SkillsSummary,
 } from "@/components/faces/Faces";
-import { earlierWork, recentWork, teaching } from "@/content/profile";
+import { PortfolioDetail, PortfolioSummary } from "@/components/faces/Portfolio";
+import { experience, teaching } from "@/content/profile";
 import { profileJsonLd } from "@/lib/structuredData";
 
 /*
  * Like a real die, opposite faces add up to 7:
- * intro ↔ contact, recent work ↔ skills, earlier work ↔ teaching.
+ * intro ↔ contact, experience ↔ skills, portfolio ↔ teaching.
  *
  * `summary` is printed on the outside of the face; `inside` is on the far
  * wall when you open that face and step into the die.
@@ -31,19 +32,19 @@ const faces: FaceSpec[] = [
   },
   {
     n: 2,
-    slug: "recent-work",
-    label: "Recent work",
-    title: "Recent work",
-    summary: <RolesSummary roles={recentWork} />,
-    inside: <RolesDetail roles={recentWork} />,
+    slug: "experience",
+    label: "Experience",
+    title: "Experience",
+    summary: <RolesSummary roles={experience} />,
+    inside: <RolesDetail roles={experience} />,
   },
   {
     n: 3,
-    slug: "earlier-work",
-    label: "Earlier work",
-    title: "Earlier work",
-    summary: <RolesSummary roles={earlierWork} />,
-    inside: <RolesDetail roles={earlierWork} />,
+    slug: "portfolio",
+    label: "Portfolio",
+    title: "Portfolio",
+    summary: <PortfolioSummary />,
+    inside: <PortfolioDetail />,
   },
   {
     n: 4,

@@ -1,6 +1,7 @@
 /**
- * Everything the site says about Mohammed comes from here.
- * Edit this file to update the portfolio; the faces read from it.
+ * Everything the site says about Mohammed comes from here, apart from the
+ * products on the Portfolio face (projects.ts). Edit this file to update the
+ * site; the faces read from it.
  */
 
 export const person = {
@@ -34,9 +35,9 @@ export const highlights = [
 
 export interface Role {
   company: string;
-  context: string;
   /** The company's website. Its name links there, opening in a new tab. */
   url?: string;
+  context: string;
   title: string;
   dates: string;
   mode: string;
@@ -46,12 +47,13 @@ export interface Role {
   points: string[];
 }
 
-export const recentWork: Role[] = [
+/** Every job, newest first. */
+export const experience: Role[] = [
   {
     company: "InvoisorAI",
+    url: "https://invoisorai.com",
     context: "Independent product",
     title: "Founder and full-stack engineer",
-    url: "https://invoisorai.com",
     dates: "Mar 2026 – Sep 2026",
     mode: "Self-employed",
     gist: "An expense app that captures receipts offline and reads invoices with Document AI.",
@@ -64,9 +66,9 @@ export const recentWork: Role[] = [
   },
   {
     company: "Taawoni",
+    url: "https://taawoni.com",
     context: "Yarno Information Technologies, Saudi Arabia",
     title: "Senior frontend developer",
-    url: "https://taawoni.com",
     dates: "May 2023 – Feb 2026",
     mode: "Remote",
     gist: "Led frontend across 7+ apps, including an AI career platform and national-ID sign-in.",
@@ -79,12 +81,9 @@ export const recentWork: Role[] = [
       "Built a multi-tenant university platform with configurable branding, feature toggles and RBAC.",
     ],
   },
-];
-
-export const earlierWork: Role[] = [
   {
-    url: "https://fabric.inc",
     company: "Fabric",
+    url: "https://fabric.inc",
     context: "United States",
     title: "Full-stack software engineer",
     dates: "Apr 2022 – May 2023",
@@ -98,8 +97,8 @@ export const earlierWork: Role[] = [
     ],
   },
   {
-    url: "https://kiitos.tech",
     company: "Kiitos Technologies (TAP)",
+    url: "https://kiitos.tech",
     context: "Palestine",
     title: "Software engineer",
     dates: "Feb 2022 – Apr 2022",
@@ -125,8 +124,8 @@ export const earlierWork: Role[] = [
 
 export const teaching: Role[] = [
   {
-    url: "https://gazaskygeeks.com",
     company: "Gaza Sky Geeks",
+    url: "https://gazaskygeeks.com",
     context: "Mercy Corps, Palestine",
     title: "Python instructor (volunteer)",
     dates: "Apr 2026 – Jun 2026",
@@ -137,8 +136,8 @@ export const teaching: Role[] = [
     ],
   },
   {
-    url: "https://gazaskygeeks.com",
     company: "Gaza Sky Geeks",
+    url: "https://gazaskygeeks.com",
     context: "Mercy Corps, Palestine",
     title: "Frontend instructor",
     dates: "Nov 2022 – Aug 2023",

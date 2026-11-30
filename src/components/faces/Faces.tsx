@@ -98,7 +98,7 @@ export function IntroSummary() {
   );
 }
 
-/* ---------- Faces 2, 3, 4: roles ---------- */
+/* ---------- Faces 2 and 4: experience and teaching ---------- */
 
 /** The company's name, linked to its website (in a new tab) when it has one. */
 function Company({ role }: { role: Role }) {

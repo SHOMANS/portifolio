@@ -22,14 +22,23 @@ Roles have a one-line `gist` for the outside of the die and full `points` for
 the inside. Give a role a `url` and its company name links to that website,
 opening in a new tab.
 
+The products on the Portfolio face live in
+[`src/content/projects.ts`](src/content/projects.ts), with their images in
+`src/content/projects/<name>/`. Each image comes in a light and a dark
+version: the light one shows under the Ivory colour theme, the dark one under
+the others. The first three phone screenshots go on the face; all of them, and
+the website screenshot, go inside. Keep images small WebP files (phone
+screenshots about 400px wide): with a static site there is no server to resize
+them.
+
 Which section sits on which face is set in [`src/app/page.tsx`](src/app/page.tsx).
 Like a real die, opposite faces add up to 7:
 
 | Face | Section       | Opposite |
 | ---- | ------------- | -------- |
 | 1    | Intro         | 6        |
-| 2    | Recent work   | 5        |
-| 3    | Earlier work  | 4        |
+| 2    | Experience    | 5        |
+| 3    | Portfolio     | 4        |
 | 4    | Teaching      | 3        |
 | 5    | Skills        | 2        |
 | 6    | Contact       | 1        |
@@ -40,7 +49,7 @@ Like a real die, opposite faces add up to 7:
 - Drag or swipe the die
 - Scroll: one gesture moves one face, in order
 - The dock of six die faces, or keys 1 to 6
-- Links: `/#skills`, `/#recent-work`, and so on
+- Links: `/#skills`, `/#portfolio`, and so on
 
 ## Looking inside
 
@@ -132,6 +141,7 @@ You can also deploy from your machine with `npm run deploy` (after
 | Path | What it does |
 | ---- | ------------ |
 | `src/content/profile.ts` | Everything the site says: roles, skills, education and contact details |
+| `src/content/projects.ts` | The products on the Portfolio face, with their screenshots |
 | `src/app/page.tsx` | Which section sits on which face |
 | `src/app/layout.tsx` | Page metadata, fonts and the theme script that runs before first paint |
 | `src/app/opengraph-image.tsx`, `icon.tsx`, `apple-icon.tsx` | The share card and icons, drawn at build time |

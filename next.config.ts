@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   // The whole site is static, so it is exported as plain files into out/
   // and served from Cloudflare's edge with no server (see wrangler.jsonc).
   output: "export",
+  // There is no server to resize images, so they are served as they are:
+  // already-small WebP files (see src/content/projects.ts).
+  images: { unoptimized: true },
   // Don't generate AGENTS.md (notes for AI coding tools) on `next dev`.
   agentRules: false,
 };

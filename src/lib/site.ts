@@ -39,6 +39,7 @@ export const SEO_KEYWORDS = [
   "Node.js",
   "NestJS",
   "React Native",
+  "InvoisorAI",
   "Python",
   "FastAPI",
   "data science and AI",

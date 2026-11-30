@@ -124,6 +124,19 @@
   max-width: 44ch;
 }
 
+/* A long list of roles (Experience): no room for the one-line summaries, which are inside. */
+.roles[data-crowded] {
+  gap: 0.75em;
+}
+
+.roles[data-crowded] .roleItem + .roleItem {
+  padding-top: 0.75em;
+}
+
+.roles[data-crowded] .gist {
+  display: none;
+}
+
 .detailRoles {
   list-style: none;
   display: flex;
@@ -320,6 +333,11 @@
     padding-top: 0.8em;
   }
 
+  /* Five roles on a phone: company and dates only. Job titles are inside. */
+  .roles[data-crowded] .roleTitle {
+    display: none;
+  }
+
   /* The rest are inside the die. */
   .skillRow:nth-child(n + 5) {
     display: none;
@@ -358,6 +376,14 @@
 
 /* The smallest phones (360px wide): tighter rows, so nothing gets cut off. */
 @container face (max-width: 320px) {
+  .roles[data-crowded] {
+    gap: 0.5em;
+  }
+
+  .roles[data-crowded] .roleItem + .roleItem {
+    padding-top: 0.5em;
+  }
+
   .contact {
     gap: 0.2em;
   }
