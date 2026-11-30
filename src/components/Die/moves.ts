@@ -69,6 +69,18 @@ export const FLY_IN_TURNS = Math.PI * 5;
 export const FLY_IN_DISTANCE = 18;
 /** When it lands, in seconds, for the knock. */
 export const FLY_IN_LANDS_S = 1.5;
+/** How fast it tumbles while it waits far away on the Enter screen, in radians per millisecond. */
+const WAIT_SPIN = 0.0006;
+
+/** How far it has tumbled after waiting `waited` ms: where the fly-in then starts from. */
+export function waitingTurns(waited: number) {
+  return FLY_IN_TURNS + ((waited * WAIT_SPIN) % (Math.PI * 2));
+}
+
+/** Waiting far away for the visitor to enter: the fly-in's first moment, tumbling slowly. */
+export function waitingPose(waited: number, size: number) {
+  return { z: -size * FLY_IN_DISTANCE, spin: fromAxisAngle(FLY_IN_AXIS, waitingTurns(waited)), warp: 0 };
+}
 
 /** The tumble dies away as it closes in, then the die rocks once or twice as it lands. */
 export function flyInPose(i: FlyIn, t: number) {

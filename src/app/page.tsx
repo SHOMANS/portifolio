@@ -10,7 +10,7 @@ import {
   SkillsSummary,
 } from "@/components/faces/Faces";
 import { PortfolioDetail, PortfolioSummary } from "@/components/faces/Portfolio";
-import { experience, teaching } from "@/content/profile";
+import { experience, person, teaching } from "@/content/profile";
 import { profileJsonLd } from "@/lib/structuredData";
 
 /*
@@ -80,7 +80,10 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: profileJsonLd() }}
       />
-      <Die faces={faces} />
+      <Die
+        faces={faces}
+        welcome={{ title: person.name, subtitle: `${person.role}, ${person.location.split(",")[0]}` }}
+      />
     </>
   );
 }

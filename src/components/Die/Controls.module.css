@@ -14,6 +14,12 @@
   opacity: 0;
 }
 
+/* On the Enter screen (unless the page skips it: see enterBootScript in sound.ts). */
+:global(html:not([data-enter="skip"])) [data-gate] .chrome {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Floats over the top band, so the up arrow can sit between the name and the colours. */
 .topbar {
   position: absolute;

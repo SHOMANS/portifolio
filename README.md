@@ -148,9 +148,13 @@ different for each theme. The sounds are made in the browser with the Web
 Audio API (no audio files), in [`src/lib/sound.ts`](src/lib/sound.ts).
 
 Browsers only allow sound after the visitor's first click, tap or key press,
-so the fly-in on arrival is silent. The speaker button in the top-right corner
-turns sound off and the choice is remembered; `SOUND_BY_DEFAULT` sets whether
-first-time visitors hear it.
+so the die waits far off in space on an Enter screen (your name, "Enter" and
+"Enter without sound") and flies in, with its sound, once the visitor enters.
+A click, tap or key anywhere enters too. Visitors with sound off, or who ask
+for less motion, skip the screen. The speaker button in the top-right corner
+turns sound off and the choice is remembered. In `src/lib/sound.ts`,
+`SOUND_BY_DEFAULT` sets whether first-time visitors hear sound and
+`WAIT_FOR_ENTER = false` removes the Enter screen.
 
 ## How it is put together
 

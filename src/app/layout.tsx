@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { person } from "@/content/profile";
 import { SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SITE_URL } from "@/lib/site";
+import { enterBootScript } from "@/lib/sound";
 import { DEFAULT_THEME, THEMES, themeBootScript } from "@/lib/themes";
 import "./globals.css";
 
@@ -73,12 +74,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript + enterBootScript }} />
         {/* Tells search engines and profile sites these accounts are the same person. */}
         <link rel="me" href={person.links.linkedin} />
         <link rel="me" href={person.links.github} />
         <noscript>
-          <style>{"[data-cube]{visibility:visible!important}[data-part]{display:none}"}</style>
+          <style>{"[data-cube]{visibility:visible!important}[data-part],[data-welcome]{display:none}"}</style>
         </noscript>
       </head>
       <body>{children}</body>

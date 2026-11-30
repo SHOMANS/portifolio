@@ -30,7 +30,7 @@ import {
   rotate,
   type Quat,
 } from "@/lib/quaternion";
-import { armSound, sfx } from "@/lib/sound";
+import { WAIT_FOR_ENTER, armSound, setSound, sfx } from "@/lib/sound";
 import {
   DEFAULT_THEME,
   canSweep,
@@ -78,6 +78,8 @@ import {
   stepLean,
   turnBetween,
   turnPose,
+  waitingPose,
+  waitingTurns,
   type FlyIn,
   type Lean,
   type Turn,
@@ -89,7 +91,8 @@ import s from "./Die.module.css";
 
 export type { FaceSpec } from "./types";
 
-type Phase = "pre" | "intro" | "ready";
+/** Before the page runs, waiting on the Enter screen, flying in, and ready. */
+type Phase = "pre" | "waiting" | "intro" | "ready";
 
 interface Drag {
   id: number;
@@ -112,7 +115,14 @@ interface Opening {
 /** The die's layout width in pixels, unaffected by any 3D transform. */
 const layoutWidth = (el: HTMLElement) => Number.parseFloat(getComputedStyle(el).width) || el.offsetWidth;
 
-export function Die({ faces }: { faces: FaceSpec[] }) {
+export function Die({
+  faces,
+  welcome,
+}: {
+  faces: FaceSpec[];
+  /** Shown on the Enter screen while the die waits far away (WAIT_FOR_ENTER in sound.ts). */
+  welcome?: { title: string; subtitle: string };
+}) {
   const byNumber = useMemo(
     () => Object.fromEntries(faces.map((f) => [f.n, f])) as Record<FaceNumber, FaceSpec>,
     [faces],
@@ -133,6 +143,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const [arrival, setArrival] = useState<{ n: FaceNumber; how: Arrival } | null>(null);
   /** The colour just picked, shown as selected before the die bursts into it. */
   const [picked, setPicked] = useState<ThemeId | null>(null);
+  /** The Enter screen: up until the visitor enters, fading as the die flies in, then gone. */
+  const [gate, setGate] = useState<"open" | "leaving" | "gone">(welcome && WAIT_FOR_ENTER ? "open" : "gone");
   /** Faces that have already turned to you during this visit. */
   const seen = useRef(new Set<FaceNumber>());
 
@@ -167,6 +179,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const activeRef = useRef<FaceNumber>(1);
   const turn = useRef<Turn | null>(null);
   const flyIn = useRef<FlyIn | null>(null);
+  /** When the die began waiting far away for the visitor to enter. */
+  const waiting = useRef<number | null>(null);
   const change = useRef<ColourChange | null>(null);
   const drag = useRef<Drag | null>(null);
   const opening = useRef<Opening | null>(null);
@@ -271,6 +285,10 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         if (t >= 1) turn.current = null;
       }
 
+      if (waiting.current !== null) {
+        ({ z, spin, warp } = waitingPose(now - waiting.current, size.current));
+      }
+
       const i = flyIn.current;
       if (i) {
         const t = clamp((now - i.start) / i.duration, 0, 1);
@@ -349,7 +367,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       paint(q, z, spin);
 
       const warping = view.current.warp < 1;
-      if (turn.current || flyIn.current || change.current || opening.current || leaning || warping) {
+      const moving = turn.current || flyIn.current || waiting.current !== null || change.current || opening.current;
+      if (moving || leaning || warping) {
         raf.current = requestAnimationFrame(loop);
       } else {
         raf.current = 0;
@@ -410,7 +429,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   /** Turn the die so `target` faces the viewer. */
   const goTo = useCallback(
     (target: FaceNumber, { settle = false }: { settle?: boolean } = {}) => {
-      if (lidFace.current) return;
+      if (lidFace.current || waiting.current !== null) return;
       if (flyIn.current) {
         // Take over from the fly-in exactly where the die is now.
         shownQ.current = multiply(shownSpin.current, shownQ.current);
@@ -457,11 +476,51 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     [byNumber, kick, paint],
   );
 
+  /** Fly in from deep space, from a tumble `turns` in, onto the face toward you. */
+  const flyInNow = useCallback(
+    (turns: number) => {
+      view.current.warp = 0;
+      flyIn.current = {
+        start: performance.now(),
+        duration: FLY_IN_MS,
+        distance: size.current * FLY_IN_DISTANCE,
+        axis: FLY_IN_AXIS,
+        turns,
+      };
+      setPhase("intro");
+      sfx.enter(FLY_IN_LANDS_S);
+      seen.current.add(activeRef.current);
+      setArrival({ n: activeRef.current, how: "intro" });
+      kick();
+    },
+    [kick],
+  );
+
+  /** Leave the Enter screen: the die flies in from where it was tumbling. */
+  const enter = useCallback(
+    (withSound: boolean) => {
+      const since = waiting.current;
+      if (since === null) return;
+      if (!withSound) setSound(false);
+      waiting.current = null;
+      setGate("leaving");
+      flyInNow(waitingTurns(performance.now() - since));
+    },
+    [flyInNow],
+  );
+
+  // The Enter screen fades out as the die flies in, then goes.
+  useEffect(() => {
+    if (gate !== "leaving") return;
+    const id = window.setTimeout(() => setGate("gone"), 700);
+    return () => window.clearTimeout(id);
+  }, [gate]);
+
   /* ---------- opening a face and stepping inside ---------- */
 
   const openFace = useCallback(
     (n: FaceNumber) => {
-      if (flyIn.current || turn.current || change.current || n !== activeRef.current) return;
+      if (waiting.current !== null || flyIn.current || turn.current || change.current || n !== activeRef.current) return;
       if (lidFace.current && lidFace.current !== n) return;
       if (!opener.current) {
         opener.current =
@@ -544,24 +603,22 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       const q0 = restingOrientation(fromHash);
       shownQ.current = q0;
 
+      const wait = WAIT_FOR_ENTER && !!welcome && !reducedRef.current && document.documentElement.dataset.enter !== "skip";
+      if (!wait) setGate("gone");
       if (reducedRef.current) {
         paint(q0, 0);
         setPhase("ready");
         return;
       }
-      view.current.warp = 0;
-      flyIn.current = {
-        start: performance.now(),
-        duration: FLY_IN_MS,
-        distance: size.current * FLY_IN_DISTANCE,
-        axis: FLY_IN_AXIS,
-        turns: FLY_IN_TURNS,
-      };
-      setPhase("intro");
-      sfx.enter(FLY_IN_LANDS_S);
-      seen.current.add(fromHash);
-      setArrival({ n: fromHash, how: "intro" });
-      kick();
+      if (wait) {
+        // Far away in deep space, tumbling slowly, until the visitor enters.
+        view.current.warp = 0;
+        waiting.current = performance.now();
+        setPhase("waiting");
+        kick();
+        return;
+      }
+      flyInNow(FLY_IN_TURNS);
     });
 
     return () => {
@@ -570,7 +627,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       raf.current = 0;
       ro.disconnect();
     };
-  }, [faces, kick, paint, applyOpenness]);
+  }, [faces, welcome, kick, paint, applyOpenness, flyInNow]);
 
   useEffect(() => {
     reducedRef.current = reduced;
@@ -589,6 +646,14 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (phase === "pre" || e.defaultPrevented) return;
+    if (phase === "waiting") {
+      // Any key enters, except moving between the Enter screen's own buttons.
+      const own = e.target instanceof Element && e.target.closest("button");
+      if (own || e.altKey || e.ctrlKey || e.metaKey || ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      e.preventDefault();
+      enter(true);
+      return;
+    }
     if (inside) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -758,7 +823,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     [faces],
   );
   const ready = phase === "ready";
-  const outsideUi = phase !== "pre" && inside === null;
+  const outsideUi = phase !== "pre" && phase !== "waiting" && inside === null;
   const insideSpec = inside ? byNumber[inside] : null;
   const roomFace = inside ?? active;
 
@@ -767,8 +832,13 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       className={s.root}
       data-phase={phase}
       data-inside={inside ? "" : undefined}
+      data-gate={gate === "open" ? "" : undefined}
       onPointerMove={onRootPointerMove}
       onPointerLeave={onRootPointerLeave}
+      onClick={(e) => {
+        // On the Enter screen, a click or tap anywhere enters with sound.
+        if (phase === "waiting" && !(e.target instanceof Element && e.target.closest("[data-quiet]"))) enter(true);
+      }}
     >
       <Starfield view={view} reducedMotion={reduced} theme={theme} />
 
@@ -835,7 +905,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
                 <DieFace
                   key={f.n}
                   face={f}
-                  usable={f.n === active && inside === null}
+                  usable={f.n === active && inside === null && phase !== "waiting"}
                   arrival={arrival?.n === f.n ? arrival.how : undefined}
                   register={registerFace}
                   onOpen={openFace}
@@ -869,6 +939,23 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
 
           <TurnArrows active={active} labels={labels} interactive={outsideUi} onTurn={goTo} />
         </div>
+
+        {welcome && gate !== "gone" && (
+          <div className={s.welcome} data-welcome={gate}>
+            <div className={s.welcomeTitle}>
+              <p className={s.welcomeName}>{welcome.title}</p>
+              <p className={s.welcomeRole}>{welcome.subtitle}</p>
+            </div>
+            <div className={s.welcomeActions}>
+              <button type="button" className={s.enter} onClick={() => enter(true)}>
+                Enter
+              </button>
+              <button type="button" className={s.enterQuiet} data-quiet="" onClick={() => enter(false)}>
+                Enter without sound
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <Dock active={active} labels={labels} interactive={outsideUi} moved={moved} onGo={goTo} />

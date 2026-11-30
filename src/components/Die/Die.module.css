@@ -84,6 +84,118 @@
   pointer-events: none;
 }
 
+/*
+ * The Enter screen (WAIT_FOR_ENTER in sound.ts): your name above the die,
+ * which waits far off in space, and the way in below it. The gap between
+ * them leaves room for the tumbling die. Pages that skip it are marked
+ * before they paint, so it never flashes up.
+ */
+.welcome {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-rows: 1fr max(calc(var(--size) * 0.34), 128px) 1fr;
+  justify-items: center;
+  padding: 0 20px;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.5s ease, transform 0.6s ease;
+}
+
+:global(html[data-enter="skip"]) .welcome {
+  display: none;
+}
+
+.welcome[data-welcome="leaving"] {
+  opacity: 0;
+  transform: scale(1.06);
+}
+
+.welcomeTitle {
+  grid-row: 1;
+  align-self: end;
+}
+
+.welcomeName {
+  font-size: clamp(38px, 6.4vw, 76px);
+  font-weight: 760;
+  font-variation-settings: "wdth" 75;
+  line-height: 0.9;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+.welcomeRole {
+  margin-top: 0.7em;
+  font-size: clamp(14px, 1.5vw, 18px);
+  font-weight: 560;
+  color: var(--signal);
+}
+
+.welcomeActions {
+  grid-row: 3;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.enter,
+.enterQuiet {
+  pointer-events: auto;
+}
+
+.enter {
+  padding: 12px 38px;
+  border: 1px solid var(--signal);
+  border-radius: 99px;
+  color: var(--signal);
+  font-size: 17px;
+  font-weight: 650;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.enter:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.enterQuiet {
+  padding: 6px 8px;
+  color: var(--ink-dim);
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 0.25em;
+  transition: color 0.2s ease;
+}
+
+.enterQuiet:hover {
+  color: var(--signal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The way in glows softly, like a light left on. */
+  .enter {
+    animation: beckon 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes beckon {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--signal-rgb) / 0);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 6px rgb(var(--signal-rgb) / 0.1),
+      0 0 30px 4px rgb(var(--signal-rgb) / 0.22);
+  }
+}
+
 /* Darkens the corners of space, for depth. Sits between the sky and the die. */
 .root::after {
   content: "";

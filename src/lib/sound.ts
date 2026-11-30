@@ -13,7 +13,20 @@ import type { ThemeId } from "./themes";
 /** Whether first-time visitors hear sound (they can turn it off). */
 export const SOUND_BY_DEFAULT = true;
 
+/**
+ * Hold the fly-in on an Enter screen until the visitor clicks, taps or
+ * presses a key, so it can have sound: browsers block sound until then.
+ * Visitors with sound off, or who ask for less motion, skip it.
+ */
+export const WAIT_FOR_ENTER = true;
+
 const STORAGE_KEY = "die-sound";
+
+/**
+ * Runs in <head> before the page paints: marks the page when the Enter
+ * screen is not wanted (sound off, or less motion), so it never flashes up.
+ */
+export const enterBootScript = `try{var s=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(!${WAIT_FOR_ENTER}||(s===null?!${SOUND_BY_DEFAULT}:s!=="on")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.enter="skip"}catch(e){}`;
 
 /* ---------- on or off, as a tiny store for useSyncExternalStore ---------- */
 
