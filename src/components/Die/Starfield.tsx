@@ -19,20 +19,27 @@ export interface ViewState {
 
 type Vec = [number, number, number];
 
+/** Which of the theme's star colours: most stars, a few accent ones, some tinted. */
+type StarTone = 0 | 1 | 2;
+
 interface Star {
   v: Vec;
   size: number;
   alpha: number;
   phase: number;
   speed: number;
-  color: string;
+  tone: StarTone;
   spikes: boolean;
 }
+
+/** Which of the theme's glow colours: the four nebulae, or the Milky Way. */
+type GlowTone = 0 | 1 | 2 | 3 | "milky";
 
 interface Glow {
   v: Vec;
   radius: number;
-  rgb: string;
+  tone: GlowTone;
+  /** Before the theme's nebula strength. */
   alpha: number;
 }
 
@@ -92,12 +99,14 @@ function readSkyColours(): SkyColours {
 /** Tilt of the Milky Way across the sky. */
 const BAND = unit(0.35, 1, 0.4);
 
-function makeSky(colours: SkyColours, density: number) {
+/**
+ * Where everything in the sky is, the same for every theme: colours are
+ * looked up from the theme's palette as it is drawn, so a new theme only
+ * repaints the sky.
+ */
+function makeSky(density: number) {
   const rand = seeded(1729);
   const gauss = () => (rand() + rand() + rand() - 1.5) / 1.5;
-  const [main, accent, tint] = colours.stars;
-  const [na, nb, nc, nd] = colours.nebulae;
-  const k = colours.strength;
 
   const stars: Star[] = [];
   for (let i = 0; i < Math.round(1100 * Math.max(0.6, density)); i++) {
@@ -113,7 +122,7 @@ function makeSky(colours: SkyColours, density: number) {
       alpha: 0.22 + mag * 0.78,
       phase: rand() * Math.PI * 2,
       speed: 0.4 + rand() * 1.4,
-      color: tinted < 0.08 ? accent : tinted < 0.2 ? tint : main,
+      tone: tinted < 0.08 ? 1 : tinted < 0.2 ? 2 : 0,
       spikes: size > 2.1,
     });
   }
@@ -140,27 +149,27 @@ function makeSky(colours: SkyColours, density: number) {
       alpha: (0.12 + rand() * 0.4) * (1 - Math.min(1, Math.abs(spread) * 5)),
       phase: 0,
       speed: 0,
-      color: "",
+      tone: 0,
       spikes: false,
     });
   }
 
   const glows: Glow[] = [
     // Nebulae: mostly behind the die at rest, some only seen once you turn.
-    { v: unit(-0.55, -0.35, -1), radius: 0.95, rgb: na, alpha: 0.55 * k },
-    { v: unit(0.7, 0.45, -1), radius: 0.8, rgb: nb, alpha: 0.5 * k },
-    { v: unit(0.15, -0.9, -0.4), radius: 0.7, rgb: nc, alpha: 0.45 * k },
-    { v: unit(1, -0.2, 0.3), radius: 0.85, rgb: na, alpha: 0.5 * k },
-    { v: unit(-1, 0.4, 0.5), radius: 0.9, rgb: nb, alpha: 0.5 * k },
-    { v: unit(-0.2, 0.3, 1), radius: 1, rgb: na, alpha: 0.45 * k },
-    { v: unit(0.3, 1, 0.1), radius: 0.75, rgb: nd, alpha: 0.3 * k },
+    { v: unit(-0.55, -0.35, -1), radius: 0.95, tone: 0, alpha: 0.55 },
+    { v: unit(0.7, 0.45, -1), radius: 0.8, tone: 1, alpha: 0.5 },
+    { v: unit(0.15, -0.9, -0.4), radius: 0.7, tone: 2, alpha: 0.45 },
+    { v: unit(1, -0.2, 0.3), radius: 0.85, tone: 0, alpha: 0.5 },
+    { v: unit(-1, 0.4, 0.5), radius: 0.9, tone: 1, alpha: 0.5 },
+    { v: unit(-0.2, 0.3, 1), radius: 1, tone: 0, alpha: 0.45 },
+    { v: unit(0.3, 1, 0.1), radius: 0.75, tone: 3, alpha: 0.3 },
   ];
   for (let i = 0; i < 56; i++) {
     glows.push({
       v: onBand((i / 56) * Math.PI * 2 + rand() * 0.08, gauss() * 0.04),
       radius: 0.16 + rand() * 0.16,
-      rgb: i % 5 === 0 ? nd : colours.milkyWay,
-      alpha: (0.05 + rand() * 0.06) * k,
+      tone: i % 5 === 0 ? 3 : "milky",
+      alpha: 0.05 + rand() * 0.06,
     });
   }
 
@@ -172,7 +181,7 @@ function makeSky(colours: SkyColours, density: number) {
     motes.push({ p, size: 0.5 + rand() * 1.1, alpha: 0.25 + rand() * 0.5, sx: 0, sy: 0, seen: false });
   }
 
-  return { stars, dust, glows, motes, milkyWay: colours.milkyWay, moteColor: main };
+  return { stars, dust, glows, motes };
 }
 
 export function Starfield({
@@ -182,10 +191,19 @@ export function Starfield({
 }: {
   view: RefObject<ViewState>;
   reducedMotion: boolean;
-  /** Changing theme repaints the sky in the new colours. */
+  /** Changing theme repaints the same sky in the new colours. */
   theme: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  /** The current theme's colours, and whether the sky needs repainting in them. */
+  const palette = useRef<SkyColours | null>(null);
+  const repaint = useRef(true);
+
+  // A new theme: new colours for the same sky.
+  useEffect(() => {
+    palette.current = readSkyColours();
+    repaint.current = true;
+  }, [theme]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -196,7 +214,9 @@ export function Starfield({
 
     // Fewer stars on small screens: same look, less work for a phone.
     const density = Math.min(1.2, Math.max(0.4, (window.innerWidth * window.innerHeight) / (1440 * 900)));
-    const sky = makeSky(readSkyColours(), density);
+    const sky = makeSky(density);
+    palette.current ??= readSkyColours();
+    const colours = () => palette.current ?? readSkyColours();
     // Bright stars twinkle; everything else is drawn once into a cache and
     // redrawn only when the camera moves.
     const bright = sky.stars.filter((st) => st.size >= 1);
@@ -242,6 +262,7 @@ export function Starfield({
       const cy = h / 2;
       cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cctx.clearRect(0, 0, w, h);
+      const { stars: starColours, nebulae, milkyWay, strength } = colours();
 
       // Nebulae and the Milky Way's glow, additively, so they bloom where they overlap.
       cctx.globalCompositeOperation = "lighter";
@@ -253,18 +274,19 @@ export function Starfield({
         const sy = cy + (focal * (r10 * x + r11 * y + r12 * z)) / depth;
         const radius = (focal * n.radius) / depth;
         if (sx + radius < 0 || sx - radius > w || sy + radius < 0 || sy - radius > h) continue;
-        const a = Math.min(1, n.alpha * Math.min(1, depth * 1.4));
+        const a = Math.min(1, n.alpha * strength * Math.min(1, depth * 1.4));
+        const rgb = n.tone === "milky" ? milkyWay : nebulae[n.tone];
         const g = cctx.createRadialGradient(sx, sy, 0, sx, sy, radius);
-        g.addColorStop(0, `rgb(${n.rgb} / ${a})`);
-        g.addColorStop(0.45, `rgb(${n.rgb} / ${a * 0.35})`);
-        g.addColorStop(1, `rgb(${n.rgb} / 0)`);
+        g.addColorStop(0, `rgb(${rgb} / ${a})`);
+        g.addColorStop(0.45, `rgb(${rgb} / ${a * 0.35})`);
+        g.addColorStop(1, `rgb(${rgb} / 0)`);
         cctx.fillStyle = g;
         cctx.fillRect(sx - radius, sy - radius, radius * 2, radius * 2);
       }
       cctx.globalCompositeOperation = "source-over";
 
       // The Milky Way's stars: many, tiny, one colour.
-      cctx.fillStyle = `rgb(${sky.milkyWay})`;
+      cctx.fillStyle = `rgb(${milkyWay})`;
       for (const s of sky.dust) {
         const [x, y, z] = s.v;
         const depth = -(r20 * x + r21 * y + r22 * z);
@@ -286,13 +308,13 @@ export function Starfield({
         const sy = cy + (focal * (r10 * x + r11 * y + r12 * z)) / depth;
         if (sy < -2 || sy > h + 2) continue;
         cctx.globalAlpha = s.alpha * 0.86;
-        cctx.fillStyle = s.color;
+        cctx.fillStyle = starColours[s.tone];
         cctx.fillRect(sx, sy, s.size + 0.4, s.size + 0.4);
       }
 
       // Dust near the die: it has depth, so it streams past when the camera moves.
-      cctx.strokeStyle = sky.moteColor;
-      cctx.fillStyle = sky.moteColor;
+      cctx.strokeStyle = starColours[0];
+      cctx.fillStyle = starColours[0];
       cctx.lineCap = "round";
       const pixels = size * lens;
       for (const m of sky.motes) {
@@ -340,6 +362,7 @@ export function Starfield({
       const cx = w / 2;
       const cy = h / 2;
       const t = time / 1000;
+      const starColours = colours().stars;
       for (const s of bright) {
         const [x, y, z] = s.v;
         const depth = -(r20 * x + r21 * y + r22 * z);
@@ -350,7 +373,7 @@ export function Starfield({
         if (sy < -12 || sy > h + 12) continue;
         const twinkle = reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(t * s.speed + s.phase);
         const a = s.alpha * twinkle;
-        ctx.fillStyle = s.color;
+        ctx.fillStyle = starColours[s.tone];
         ctx.globalAlpha = a * 0.16;
         ctx.beginPath();
         ctx.arc(sx, sy, s.size * 3.2, 0, Math.PI * 2);
@@ -375,14 +398,16 @@ export function Starfield({
       const key = [...v.q, v.warp, v.camDist, v.lens, v.size];
       const moving = !last || key.some((k, i) => Math.abs(k - last![i]) > 1e-6);
       const settling = !moving && wasMoving;
+      const recolour = repaint.current;
       // Still and nothing to twinkle (or twinkling at ~30fps): skip this frame.
-      if (!moving && !settling && (reducedMotion ? last !== null : time - lastFrame < 33)) return;
+      if (!moving && !settling && !recolour && (reducedMotion ? last !== null : time - lastFrame < 33)) return;
       lastFrame = time;
+      repaint.current = false;
 
       const r = matrix(v.q);
       const focal = Math.max(w, h) * 0.6 * (0.3 + 0.7 * v.warp);
       // On the frame the camera stops, redraw once more without motion streaks.
-      if (moving || settling) drawStill(r, focal, moving);
+      if (moving || settling || recolour) drawStill(r, focal, moving);
       last = key;
       wasMoving = moving;
 
@@ -398,7 +423,7 @@ export function Starfield({
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [view, reducedMotion, theme]);
+  }, [view, reducedMotion]);
 
   return <canvas ref={canvasRef} className={styles.sky} aria-hidden="true" />;
 }

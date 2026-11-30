@@ -181,6 +181,8 @@ export function Die({
   const flyIn = useRef<FlyIn | null>(null);
   /** When the die began waiting far away for the visitor to enter. */
   const waiting = useRef<number | null>(null);
+  /** When the waiting tumble was last painted: it is slow, so 30 frames a second is plenty. */
+  const waitPainted = useRef(0);
   const change = useRef<ColourChange | null>(null);
   const drag = useRef<Drag | null>(null);
   const opening = useRef<Opening | null>(null);
@@ -364,7 +366,12 @@ export function Die({
       shownZ.current = z;
       shownSpin.current = spin;
       if (warp !== null) view.current.warp = warp;
-      paint(q, z, spin);
+      // The waiting tumble is slow: every other frame is plenty, and halves the work.
+      const onlyWaiting = waiting.current !== null && !turn.current && !flyIn.current && !change.current && !opening.current;
+      if (!onlyWaiting || now - waitPainted.current >= 30) {
+        waitPainted.current = now;
+        paint(q, z, spin);
+      }
 
       const warping = view.current.warp < 1;
       const moving = turn.current || flyIn.current || waiting.current !== null || change.current || opening.current;

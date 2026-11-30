@@ -47,12 +47,35 @@ const ACROSS: Vec3 = [1, 0, 0];
 const DOWN: Vec3 = [0, 1, 0];
 const FORWARD: Vec3 = [0, 0, 1];
 
+/*
+ * Every frame of a turn writes a few hundred style values, and each write
+ * costs a style recalculation on that element. Two savings: a value that has
+ * not changed is not written again, and surfaces turned away from you (hidden,
+ * as backface-visibility hides them) keep their old light until they turn
+ * back into view. Lighting is rounded to 1%, which looks the same.
+ */
+const written = new WeakMap<HTMLElement, Record<string, string>>();
+
+function put(el: HTMLElement, prop: string, value: string) {
+  let seen = written.get(el);
+  if (!seen) written.set(el, (seen = {}));
+  if (seen[prop] === value) return;
+  seen[prop] = value;
+  el.style.setProperty(prop, value);
+}
+
+/**
+ * Whether a surface facing this way could be seen. Allows for perspective:
+ * near the edges of the view, a surface turned slightly away still shows.
+ */
+const inView = (normal: Vec3) => normal[2] > -0.25;
+
 /** Write the lighting for one surface to its CSS custom properties. */
 function setLight(el: HTMLElement, normal: Vec3, suffix = "") {
   const l = light(normal);
-  el.style.setProperty(`--shade${suffix}`, l.shade.toFixed(3));
-  el.style.setProperty(`--rim${suffix}`, l.rim.toFixed(3));
-  el.style.setProperty(`--gloss${suffix}`, l.gloss.toFixed(3));
+  put(el, `--shade${suffix}`, l.shade.toFixed(2));
+  put(el, `--rim${suffix}`, l.rim.toFixed(2));
+  put(el, `--gloss${suffix}`, l.gloss.toFixed(2));
 }
 
 export function paintDie(parts: DieParts, { shown, lift: z, lid: open, size, strengths }: Pose) {
@@ -66,16 +89,18 @@ export function paintDie(parts: DieParts, { shown, lift: z, lid: open, size, str
     if (!el) continue;
     const placed = multiply(shown, PLACEMENT[n].q);
     const swings = lid !== null && n === open?.face;
-    el.style.transform = `${lift} ${toCssMatrix(placed)}${swings ? ` ${lid.local}` : ""} translateZ(calc(var(--size) / 2 + var(--bevel)))`;
+    put(el, "transform", `${lift} ${toCssMatrix(placed)}${swings ? ` ${lid.local}` : ""} translateZ(calc(var(--size) / 2 + var(--bevel)))`);
     const layers = parts.lights[n];
     if (!layers) continue;
     const facing = swings ? multiply(placed, rotX(open.deg)) : placed;
-    const l = light(rotate(facing, FORWARD));
+    const normal = rotate(facing, FORWARD);
+    if (!inView(normal)) continue;
+    const l = light(normal);
     const [gx, gy] = glossSpot(rotate(facing, ACROSS), rotate(facing, DOWN));
-    layers.shade.style.opacity = l.shade.toFixed(3);
-    layers.rim.style.opacity = (l.rim * strengths.rim).toFixed(3);
-    layers.gloss.style.opacity = (l.gloss * strengths.gloss).toFixed(3);
-    layers.gloss.style.transform = `translate(${(gx - 50).toFixed(1)}%, ${(gy - 50).toFixed(1)}%)`;
+    put(layers.shade, "opacity", l.shade.toFixed(2));
+    put(layers.rim, "opacity", (l.rim * strengths.rim).toFixed(2));
+    put(layers.gloss, "opacity", (l.gloss * strengths.gloss).toFixed(2));
+    put(layers.gloss, "transform", `translate(${(gx - 50).toFixed(1)}%, ${(gy - 50).toFixed(1)}%)`);
   }
 
   // Each edge is lit from one face's light, through its own, to the other
@@ -85,9 +110,11 @@ export function paintDie(parts: DieParts, { shown, lift: z, lid: open, size, str
     if (!el) return;
     const swings = lid !== null && (onLid(lid, edge.a, 0.5) || onLid(lid, edge.b, 0.5));
     const q = swings ? lidShown : shown;
-    el.style.transform = `${oriented}${swings ? ` ${lid.css}` : ""} ${parts.placed.edges[i]}`;
+    put(el, "transform", `${oriented}${swings ? ` ${lid.css}` : ""} ${parts.placed.edges[i]}`);
+    const mid = rotate(q, edge.mid);
+    if (!inView(mid)) return;
     setLight(el, rotate(q, edge.a), "-a");
-    setLight(el, rotate(q, edge.mid), "-m");
+    setLight(el, mid, "-m");
     setLight(el, rotate(q, edge.b), "-b");
   });
 
@@ -95,14 +122,15 @@ export function paintDie(parts: DieParts, { shown, lift: z, lid: open, size, str
     const el = parts.corners[i];
     if (!el) return;
     const swings = lid !== null && onLid(lid, corner.normal, 0);
-    el.style.transform = `${oriented}${swings ? ` ${lid.css}` : ""} ${parts.placed.corners[i]}`;
-    setLight(el, rotate(swings ? lidShown : shown, corner.normal));
+    put(el, "transform", `${oriented}${swings ? ` ${lid.css}` : ""} ${parts.placed.corners[i]}`);
+    const normal = rotate(swings ? lidShown : shown, corner.normal);
+    if (inView(normal)) setLight(el, normal);
   });
 
   const under = parts.lidUnder;
   if (under && lid && open) {
     // Where the lid meets the box, half a face out from the centre, facing in.
-    under.style.transform = `${lift} ${toCssMatrix(multiply(shown, PLACEMENT[open.face].q))} ${lid.local} translateZ(calc(var(--size) / 2)) rotateY(180deg)`;
+    put(under, "transform", `${lift} ${toCssMatrix(multiply(shown, PLACEMENT[open.face].q))} ${lid.local} translateZ(calc(var(--size) / 2)) rotateY(180deg)`);
     const [x, y, zz] = lid.normal;
     setLight(under, rotate(lidShown, [-x, -y, -zz]));
   }

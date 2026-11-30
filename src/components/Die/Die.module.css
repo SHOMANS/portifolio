@@ -148,6 +148,7 @@
 }
 
 .enter {
+  position: relative;
   padding: 12px 38px;
   border: 1px solid var(--signal);
   border-radius: 99px;
@@ -155,6 +156,19 @@
   font-size: 17px;
   font-weight: 650;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Its glow, drawn once and faded in and out by the compositor (no repaints). */
+.enter::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 6px rgb(var(--signal-rgb) / 0.1),
+    0 0 30px 4px rgb(var(--signal-rgb) / 0.22);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .enter:hover {
@@ -178,7 +192,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* The way in glows softly, like a light left on. */
-  .enter {
+  .enter::after {
     animation: beckon 2.8s ease-in-out infinite;
   }
 }
@@ -186,13 +200,11 @@
 @keyframes beckon {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(var(--signal-rgb) / 0);
+    opacity: 0;
   }
 
   50% {
-    box-shadow:
-      0 0 0 6px rgb(var(--signal-rgb) / 0.1),
-      0 0 30px 4px rgb(var(--signal-rgb) / 0.22);
+    opacity: 1;
   }
 }
 

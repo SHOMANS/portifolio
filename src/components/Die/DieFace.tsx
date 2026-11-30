@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import { PLACEMENT, type FaceNumber } from "@/lib/die";
 import { Pips } from "../Pips";
 import { Conjure } from "./Conjure";
@@ -19,8 +19,12 @@ interface DieFaceProps {
   onTurn: (n: FaceNumber) => void;
 }
 
-/** One face of the die: its heading, summary and buttons, under its light layers. */
-export function DieFace({ face, usable, arrival, register, onOpen, onTurn }: DieFaceProps) {
+/**
+ * One face of the die: its heading, summary and buttons, under its light
+ * layers. Memoised: the die re-renders on every turn, but a face only needs
+ * to when it becomes usable or its text arrives.
+ */
+export const DieFace = memo(function DieFace({ face, usable, arrival, register, onOpen, onTurn }: DieFaceProps) {
   const { n, title, turnTo } = face;
   return (
     <section
@@ -67,4 +71,4 @@ export function DieFace({ face, usable, arrival, register, onOpen, onTurn }: Die
       <span className={s.shade} aria-hidden="true" />
     </section>
   );
-}
+});

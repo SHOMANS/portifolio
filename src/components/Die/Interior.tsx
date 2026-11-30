@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { PLACEMENT, type FaceNumber } from "@/lib/die";
 import { Pips } from "../Pips";
 import { Conjure } from "./Conjure";
@@ -24,7 +24,7 @@ interface InteriorProps {
  * its full story on the far wall. Always in the page, so search engines and
  * screen readers get the whole CV; shown only once you open a face.
  */
-export function Interior({ faces, inside, roomFace, wallRef, reducedMotion, onStepOut }: InteriorProps) {
+export const Interior = memo(function Interior({ faces, inside, roomFace, wallRef, reducedMotion, onStepOut }: InteriorProps) {
   const bodies = useRef<Partial<Record<FaceNumber, HTMLElement | null>>>({});
   const moreRef = useRef<HTMLButtonElement>(null);
   /** Whether the far wall has more to read below. */
@@ -118,4 +118,4 @@ export function Interior({ faces, inside, roomFace, wallRef, reducedMotion, onSt
       </section>
     </div>
   );
-}
+});
