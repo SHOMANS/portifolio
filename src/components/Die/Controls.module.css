@@ -29,6 +29,38 @@
   padding: 18px 24px 0;
 }
 
+/* Top right: sound on or off, then the colours. */
+.tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.sound {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -4px;
+  border-radius: 9px;
+  color: var(--ink-dim);
+  transition: color 0.2s ease;
+}
+
+.sound:hover {
+  color: var(--signal);
+}
+
+.sound svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Theme picker: one tiny die per theme, in that theme's face and pip colours. */
 .themes {
   display: flex;
@@ -304,6 +336,29 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Narrow phones: a little tighter, so your name stays on one line beside the buttons. */
+@media (max-width: 400px) {
+  .topbar {
+    gap: 10px;
+  }
+
+  .wordmark {
+    font-size: 15.5px;
+    white-space: nowrap;
+  }
+
+  .tools,
+  .themes {
+    gap: 1px;
+  }
+
+  .sound,
+  .swatch {
+    width: 28px;
+    height: 28px;
   }
 }
 

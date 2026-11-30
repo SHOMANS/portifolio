@@ -140,6 +140,18 @@ choose the "Next.js (Static HTML Export)" preset, with build command
 You can also deploy from your machine with `npm run deploy` (after
 `npx wrangler login`).
 
+## Sound
+
+Turning the die whooshes and it lands with a soft knock; opening a face hums
+as you fly in; changing colour winds up, booms, and rings a chord that is
+different for each theme. The sounds are made in the browser with the Web
+Audio API (no audio files), in [`src/lib/sound.ts`](src/lib/sound.ts).
+
+Browsers only allow sound after the visitor's first click, tap or key press,
+so the fly-in on arrival is silent. The speaker button in the top-right corner
+turns sound off and the choice is remembered; `SOUND_BY_DEFAULT` sets whether
+first-time visitors hear it.
+
 ## How it is put together
 
 | Path | What it does |
@@ -153,6 +165,7 @@ You can also deploy from your machine with `npm run deploy` (after
 | `src/lib/quaternion.ts` | Rotation maths that maps 1:1 onto CSS `matrix3d()` |
 | `src/lib/die.ts` | Where each face sits and which face is next in each direction |
 | `src/lib/themes.ts` | The colour themes and how the choice is remembered |
+| `src/lib/sound.ts` | The sounds, made in the browser with the Web Audio API, and the sound on/off setting |
 | `src/lib/site.ts`, `structuredData.ts` | The site address, search wording and schema.org data |
 | `src/components/Die/Die.tsx` | The die itself: state, the frame loop, turning, dragging and the flight inside |
 | `src/components/Die/DieFace.tsx` | One face: its heading, summary and buttons under the light layers |

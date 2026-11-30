@@ -45,6 +45,7 @@ import {
   writeTheme,
   type ThemeId,
 } from "@/lib/themes";
+import { armSound, sfx } from "@/lib/sound";
 import { REDUCED_MOTION_QUERY, useReducedMotion } from "@/lib/useReducedMotion";
 import { Dock, TopBar, TurnArrows } from "./Controls";
 import { DieFace } from "./DieFace";
@@ -67,7 +68,14 @@ interface Motion {
   start: number;
   duration: number;
   pull: number;
+  /** Settling back after a drag: a softer knock when it lands. */
+  soft: boolean;
+  /** Whether it has reached its face yet (when the knock sounds). */
+  landed: boolean;
 }
+
+/** When a turn first reaches its face, as a fraction of it (see spring in motion.ts). */
+const LANDS_AT = 0.53;
 
 interface Intro {
   start: number;
@@ -151,6 +159,8 @@ const BURST_AT = 0.42;
 const FLARE_MS = 720;
 const FLARE_PEAK = 0.32;
 const FLARE_AT = BURST_AT - (FLARE_MS * FLARE_PEAK) / FLOURISH_MS;
+/** How long the wind-up sound runs, up to the burst. */
+const WIND_UP_S = (BURST_AT * FLOURISH_MS) / 1000;
 /** How long the new colours take to reach the corners of the screen. */
 const SWEEP_MS = 1000;
 const SWEEP_EASE = "cubic-bezier(0.45, 0, 0.15, 1)";
@@ -409,6 +419,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
    */
   const burstInto = useCallback(
     (f: Flourish) => {
+      sfx.burst(f.theme);
       const scene = sceneRef.current;
       if (f.swept) {
         if (scene) delete scene.dataset.theme;
@@ -450,6 +461,10 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         // A die tips onto its face and rocks a little before it settles.
         q = slerp(m.from, m.to, spring(t));
         z = m.z0 * (1 - easeOutCubic(t)) - m.pull * Math.sin(Math.PI * Math.min(1, t / 0.8));
+        if (!m.landed && t >= LANDS_AT) {
+          m.landed = true;
+          sfx.land(m.soft ? 0.5 : 1);
+        }
         if (t >= 1) {
           q = m.to;
           z = 0;
@@ -510,9 +525,11 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
           spin = IDENTITY;
           dip.current = 0;
           flourish.current = null;
+          sfx.land(0.8);
           if (f.next && f.next !== readTheme()) {
             flourish.current = { start: now, theme: f.next, flared: false, burst: false, swept: false, next: null };
             colourFlare(f.next);
+            sfx.windUp(WIND_UP_S);
             setPicked(f.next);
           } else {
             setPicked(null);
@@ -529,6 +546,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
           if (o.to === 0) {
             lidFace.current = null;
             setInside(null);
+            sfx.land(0.7);
           }
         }
       }
@@ -591,6 +609,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       if (id === readTheme()) return;
       if (reducedRef.current) {
         writeTheme(id);
+        sfx.chime(id);
         return;
       }
       const next: Flourish = { start: performance.now(), theme: id, flared: false, burst: false, swept: false, next: null };
@@ -598,6 +617,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       colourFlare(id);
       setPicked(id);
       if (!canSweep()) {
+        sfx.windUp(WIND_UP_S);
         kick();
         return;
       }
@@ -612,6 +632,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       }).then((swept) => {
         next.swept = swept;
         next.start = performance.now();
+        sfx.windUp(WIND_UP_S);
         kick();
       });
     },
@@ -655,9 +676,12 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         shownQ.current = to;
         shownZ.current = 0;
         paint(to, 0);
+        sfx.land(settle ? 0.5 : 1);
         return;
       }
 
+      // The whoosh comes from the side the new face is on.
+      if (!settle) sfx.turn(rotate(shownQ.current, normalOf(target))[0]);
       const from = shownQ.current;
       const angle = angleBetween(from, to);
       motion.current = {
@@ -667,6 +691,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         start: performance.now(),
         duration: settle ? 420 + angle * 320 : 520 + angle * 330,
         pull: settle ? 0 : size.current * 0.55 * Math.min(1, angle / (Math.PI / 2)),
+        soft: settle,
+        landed: false,
       };
       kick();
     },
@@ -688,6 +714,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       lidFace.current = n;
       setInside(n);
       setMoved(true);
+      sfx.open();
       // Stand straight in front of the opening before going in.
       Object.assign(tilt.current, { tx: 0, ty: 0, x: 0, y: 0 });
 
@@ -710,11 +737,13 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
 
   const stepOut = useCallback(() => {
     if (!lidFace.current) return;
+    sfx.close();
     if (reducedRef.current) {
       applyOpenness(0);
       lidFace.current = null;
       paint(shownQ.current, 0);
       setInside(null);
+      sfx.land(0.7);
       return;
     }
     const from = openness.current;
@@ -781,6 +810,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         turns: Math.PI * 5,
       };
       setPhase("intro");
+      sfx.enter(1.5);
       seen.current.add(fromHash);
       setArrival({ n: fromHash, how: "intro" });
       kick();
@@ -797,6 +827,9 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   useEffect(() => {
     reducedRef.current = reduced;
   }, [reduced]);
+
+  // Sound can start from the visitor's first click, tap or key press.
+  useEffect(() => armSound(), []);
 
   // A new theme can change how glossy the die is.
   useEffect(() => {

@@ -1,7 +1,8 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { FACE_NUMBERS, neighbour, type Direction, type FaceNumber } from "@/lib/die";
+import { SOUND_BY_DEFAULT, setSound, soundOn, subscribeSound } from "@/lib/sound";
 import { SHOW_THEME_PICKER, THEMES, type ThemeId } from "@/lib/themes";
 import { Pips } from "../Pips";
 import type { Labels } from "./types";
@@ -13,7 +14,7 @@ import s from "./Controls.module.css";
  * inside it, when they fade away.
  */
 
-/** Your name (back to the intro) and the colour picker. The die animates a new colour. */
+/** Your name (back to the intro), sound on or off, and the colour picker. The die animates a new colour. */
 export function TopBar({
   active,
   theme,
@@ -40,25 +41,48 @@ export function TopBar({
         Mohammed Shoman
       </button>
 
-      {SHOW_THEME_PICKER && (
-        <div className={s.themes} role="group" aria-label="Die colour" inert={!interactive}>
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={s.swatch}
-              aria-label={t.label}
-              aria-pressed={theme === t.id}
-              title={t.label}
-              onClick={() => onPickTheme(t.id)}
-              style={{ "--swatch-face": t.swatch.face, "--swatch-pip": t.swatch.pip } as CSSProperties}
-            >
-              <span className={s.swatchPip} />
-            </button>
-          ))}
-        </div>
-      )}
+      <div className={s.tools} inert={!interactive}>
+        <SoundToggle />
+        {SHOW_THEME_PICKER && (
+          <div className={s.themes} role="group" aria-label="Die colour">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={s.swatch}
+                aria-label={t.label}
+                aria-pressed={theme === t.id}
+                title={t.label}
+                onClick={() => onPickTheme(t.id)}
+                style={{ "--swatch-face": t.swatch.face, "--swatch-pip": t.swatch.pip } as CSSProperties}
+              >
+                <span className={s.swatchPip} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </header>
+  );
+}
+
+/** Sound on or off, remembered for next time (src/lib/sound.ts). */
+function SoundToggle() {
+  const on = useSyncExternalStore(subscribeSound, soundOn, () => SOUND_BY_DEFAULT);
+  return (
+    <button
+      type="button"
+      className={s.sound}
+      aria-label="Sound"
+      aria-pressed={on}
+      title={on ? "Sound on" : "Sound off"}
+      onClick={() => setSound(!on)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" />
+        {on ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+      </svg>
+    </button>
   );
 }
 
