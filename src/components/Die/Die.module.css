@@ -99,7 +99,9 @@
 /* A fine grain, so the faces read as a material rather than flat colour. */
 .face,
 .edge,
-.wallFar {
+.wallFar,
+.wallRim,
+.lidUnder {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
@@ -137,12 +139,14 @@
 }
 
 .face[data-tone="x"],
-.interior[data-tone="x"] {
+.interior[data-tone="x"],
+.lidUnder[data-tone="x"] {
   --tone: var(--face-x);
 }
 
 .face[data-tone="y"],
-.interior[data-tone="y"] {
+.interior[data-tone="y"],
+.lidUnder[data-tone="y"] {
   --tone: var(--face-y);
 }
 
@@ -373,12 +377,13 @@
 /*
  * The inside of the box, built around the die's resting position: you can
  * only open the face that is toward you, so these never need to rotate.
- * The room is as wide and tall as a face, and runs from the far wall
- * (half a face behind the centre) to the opening (half the die's depth in front).
+ * The room is a cube as big as a face: from the far wall (half a face behind
+ * the centre) to the opening (half a face in front). The lid above that is
+ * as thick as the rounded edge, and so are the walls (see lidHinge in Die.tsx).
  */
 .interior {
   --tone: var(--face-z);
-  --room-depth: calc(var(--size) + var(--bevel));
+  --room-depth: var(--size);
 
   position: absolute;
   inset: 0;
@@ -429,25 +434,100 @@
 .wallLeft {
   --from-opening: to right;
 
-  transform: translate3d(calc(var(--size) / -2), 0, calc(var(--bevel) / 2)) rotateY(90deg);
+  transform: translate3d(calc(var(--size) / -2), 0, 0) rotateY(90deg);
 }
 
 .wallRight {
   --from-opening: to left;
 
-  transform: translate3d(calc(var(--size) / 2), 0, calc(var(--bevel) / 2)) rotateY(-90deg);
+  transform: translate3d(calc(var(--size) / 2), 0, 0) rotateY(-90deg);
 }
 
 .wallTop {
   --from-opening: to bottom;
 
-  transform: translate3d(0, calc(var(--size) / -2), calc(var(--bevel) / 2)) rotateX(-90deg);
+  transform: translate3d(0, calc(var(--size) / -2), 0) rotateX(-90deg);
 }
 
 .wallFloor {
   --from-opening: to top;
 
-  transform: translate3d(0, calc(var(--size) / 2), calc(var(--bevel) / 2)) rotateX(90deg);
+  transform: translate3d(0, calc(var(--size) / 2), 0) rotateX(90deg);
+}
+
+/*
+ * The top of the walls around the opening, where the lid sat: a frame as
+ * wide as the rounded edge, with mitred corners. Shaded like a face, lighter
+ * toward the key light at the upper left, with a lit inner edge.
+ */
+.wallRim {
+  --rim-width: var(--bevel);
+
+  left: calc(var(--rim-width) * -1);
+  top: calc(var(--rim-width) * -1);
+  width: calc(var(--size) + 2 * var(--rim-width));
+  height: calc(var(--size) + 2 * var(--rim-width));
+  transform: translateZ(calc(var(--size) / 2));
+  border: var(--rim-width) solid;
+  border-color:
+    color-mix(in oklab, var(--tone), white var(--face-light))
+    color-mix(in oklab, var(--tone), black calc(var(--face-dark) * 0.6))
+    color-mix(in oklab, var(--tone), black var(--face-dark))
+    color-mix(in oklab, var(--tone), white calc(var(--face-light) / 2));
+  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.28);
+  /* The corners follow the rounded edges along the sides of the die. */
+  clip-path: polygon(
+    var(--rim-width) 0,
+    calc(100% - var(--rim-width)) 0,
+    100% var(--rim-width),
+    100% calc(100% - var(--rim-width)),
+    calc(100% - var(--rim-width)) 100%,
+    var(--rim-width) 100%,
+    0 calc(100% - var(--rim-width)),
+    0 var(--rim-width)
+  );
+}
+
+/*
+ * The underside of the lid: the lining of the box's top, seen once it swings
+ * open. Lit per frame from JS (paint() in Die.tsx), like the edges.
+ */
+.lidUnder {
+  --tone: var(--face-z);
+  --span: calc(var(--size) + 2 * var(--bevel));
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--span);
+  height: var(--span);
+  margin: calc(var(--span) / -2) 0 0 calc(var(--span) / -2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--shade-color) calc(var(--shade, 0) * 100%), transparent),
+      color-mix(in srgb, var(--shade-color) calc(var(--shade, 0) * 100%), transparent)
+    ),
+    var(--grain),
+    radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--tone), black calc(var(--lining-depth) - 8%)),
+      color-mix(in oklab, var(--tone), black var(--lining-depth))
+    );
+  /* Where it meets the lid's rounded edges: a lit seam, then the edge. */
+  box-shadow: inset 0 0 0 calc(var(--bevel) * 0.5) color-mix(in oklab, var(--tone), black 22%);
+  clip-path: polygon(
+    var(--bevel) 0,
+    calc(100% - var(--bevel)) 0,
+    100% var(--bevel),
+    100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%,
+    var(--bevel) 100%,
+    0 calc(100% - var(--bevel)),
+    0 var(--bevel)
+  );
 }
 
 .floorPips {

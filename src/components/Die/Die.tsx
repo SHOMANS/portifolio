@@ -24,6 +24,7 @@ import {
 import {
   IDENTITY,
   angleBetween,
+  conjugate,
   fromAxisAngle,
   multiply,
   rotX,
@@ -103,6 +104,31 @@ const CLOSE_MS = 1500;
 const TILT_DEG = 4.5;
 const TILT_RELAX_MS = 1400;
 
+/**
+ * The lid of an open face: the face itself with its four rounded edges and
+ * corners, one solid slab as thick as the bevel. Below it the box is cut flat,
+ * so the walls show their thickness as a rim around the opening (.wallRim in
+ * Die.module.css). The lid swings on a hinge along its bottom outer edge, where
+ * it meets the box.
+ *
+ * `local` swings a point in the face's own frame; `css` swings a point in die
+ * space; `q` turns normals, for the lighting.
+ */
+function lidHinge(face: FaceNumber, deg: number, size: number) {
+  const place = PLACEMENT[face].q;
+  const down = (size * (0.5 + BEVEL)).toFixed(2);
+  const back = (size * 0.5).toFixed(2);
+  const local = `translate3d(0px,${down}px,${back}px) rotateX(${deg.toFixed(3)}deg) translate3d(0px,-${down}px,-${back}px)`;
+  return {
+    local,
+    css: `${toCssMatrix(place)} ${local} ${toCssMatrix(conjugate(place))}`,
+    q: multiply(place, multiply(rotX(deg), conjugate(place))),
+    normal: normalOf(face),
+  };
+}
+
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
 /** Write the lighting for one surface to its CSS custom properties. */
 function setLight(el: HTMLElement, normal: Vec3, suffix = "") {
   const l = light(normal);
@@ -150,6 +176,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const introSpin = useRef<Quat>(IDENTITY);
   const edgeEls = useRef<(HTMLElement | null)[]>([]);
   const cornerEls = useRef<(HTMLElement | null)[]>([]);
+  /** The underside of the lid, seen once it swings open. */
+  const lidUnderRef = useRef<HTMLDivElement>(null);
   /** Static transforms of the edges and corners, rebuilt when the die is resized. */
   const parts = useRef(partTransforms(520));
 
@@ -192,18 +220,19 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     const lift = `translateZ(${z.toFixed(2)}px)`;
     const oriented = `${lift} ${toCssMatrix(shown)}`;
 
+    const lidN = lidDeg.current !== 0 ? lidFace.current : null;
+    const lid = lidN ? lidHinge(lidN, lidDeg.current, size.current) : null;
+    const lidShown = lid ? multiply(shown, lid.q) : shown;
+    /** Whether a part of the die (by its normal) belongs to the open lid. */
+    const onLid = (v: Vec3, min: number) => lid !== null && dot3(v, lid.normal) > min;
+
     for (const n of FACE_NUMBERS) {
       const el = faceEls.current[n];
       if (!el) continue;
       const placed = multiply(shown, PLACEMENT[n].q);
-      let transform = `${lift} ${toCssMatrix(placed)} translateZ(calc(var(--size) / 2 + var(--bevel)))`;
-      let facing = placed;
-      if (n === lidFace.current && lidDeg.current !== 0) {
-        // Swing on the bottom edge of the face.
-        transform += ` translateY(calc(var(--size) / 2)) rotateX(${lidDeg.current.toFixed(3)}deg) translateY(calc(var(--size) / -2))`;
-        facing = multiply(placed, rotX(lidDeg.current));
-      }
-      el.style.transform = transform;
+      const swing = lid && n === lidN ? ` ${lid.local}` : "";
+      el.style.transform = `${lift} ${toCssMatrix(placed)}${swing} translateZ(calc(var(--size) / 2 + var(--bevel)))`;
+      const facing = swing ? multiply(placed, rotX(lidDeg.current)) : placed;
       const layers = faceLights.current[n];
       if (layers) {
         const l = light(rotate(facing, FORWARD));
@@ -220,18 +249,29 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     EDGES.forEach((edge, i) => {
       const el = edgeEls.current[i];
       if (!el) return;
-      el.style.transform = `${oriented} ${parts.current.edges[i]}`;
-      setLight(el, rotate(shown, edge.a), "-a");
-      setLight(el, rotate(shown, edge.mid), "-m");
-      setLight(el, rotate(shown, edge.b), "-b");
+      const moving = lid && (onLid(edge.a, 0.5) || onLid(edge.b, 0.5));
+      const q = moving ? lidShown : shown;
+      el.style.transform = `${oriented}${moving ? ` ${lid.css}` : ""} ${parts.current.edges[i]}`;
+      setLight(el, rotate(q, edge.a), "-a");
+      setLight(el, rotate(q, edge.mid), "-m");
+      setLight(el, rotate(q, edge.b), "-b");
     });
 
     CORNERS.forEach((corner, i) => {
       const el = cornerEls.current[i];
       if (!el) return;
-      el.style.transform = `${oriented} ${parts.current.corners[i]}`;
-      setLight(el, rotate(shown, corner.normal));
+      const moving = lid && onLid(corner.normal, 0);
+      el.style.transform = `${oriented}${moving ? ` ${lid.css}` : ""} ${parts.current.corners[i]}`;
+      setLight(el, rotate(moving ? lidShown : shown, corner.normal));
     });
+
+    const under = lidUnderRef.current;
+    if (under && lid && lidN) {
+      // Where the lid meets the box, half a face out from the centre, facing in.
+      under.style.transform = `${lift} ${toCssMatrix(multiply(shown, PLACEMENT[lidN].q))} ${lid.local} translateZ(calc(var(--size) / 2)) rotateY(180deg)`;
+      const [x, y, zz] = lid.normal;
+      setLight(under, rotate(lidShown, [-x, -y, -zz]));
+    }
 
     view.current.q = multiply(lean, q);
     view.current.camDist = lens.current + HALF_DEPTH - z / size.current - forward.current;
@@ -804,6 +844,14 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
                   onTurn={goTo}
                 />
               ))}
+
+              <div
+                ref={lidUnderRef}
+                className={s.lidUnder}
+                data-tone={inside ? PLACEMENT[inside].tone : undefined}
+                hidden={!inside}
+                aria-hidden="true"
+              />
 
               <Interior
                 faces={faces}

@@ -68,6 +68,7 @@ export function Interior({ faces, inside, roomFace, wallRef, reducedMotion, onSt
       <div className={`${s.wall} ${s.wallFloor}`} aria-hidden="true">
         <Pips n={roomFace} className={s.floorPips} />
       </div>
+      <div className={`${s.wall} ${s.wallRim}`} aria-hidden="true" />
       <section
         ref={wallRef}
         className={`${s.wall} ${s.wallFar}`}
