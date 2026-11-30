@@ -7,6 +7,7 @@ import {
   type Role,
 } from "@/content/profile";
 import { Conjure } from "../Die/Conjure";
+import { ExternalLink } from "./ExternalLink";
 import s from "./faces.module.css";
 
 /* ---------- Inside face 1 ---------- */
@@ -99,13 +100,28 @@ export function IntroSummary() {
 
 /* ---------- Faces 2, 3, 4: roles ---------- */
 
+/** The company's name, linked to its website (in a new tab) when it has one. */
+function Company({ role }: { role: Role }) {
+  return (
+    <h3 className={s.company}>
+      {role.url ? (
+        <ExternalLink className={s.companyLink} href={role.url}>
+          {role.company}
+        </ExternalLink>
+      ) : (
+        role.company
+      )}
+    </h3>
+  );
+}
+
 export function RolesSummary({ roles }: { roles: Role[] }) {
   return (
     <ol className={s.roles} data-crowded={roles.length > 2 ? "" : undefined}>
       {roles.map((r) => (
         <li key={r.title + r.dates} className={s.roleItem}>
           <div className={s.roleTop}>
-            <h3 className={s.company}>{r.company}</h3>
+            <Company role={r} />
             <span className={s.dates}>{r.dates}</span>
           </div>
           <p className={s.roleTitle}>{r.title}</p>
@@ -122,7 +138,7 @@ export function RolesDetail({ roles }: { roles: Role[] }) {
       {roles.map((r) => (
         <li key={r.title + r.dates}>
           <div className={s.roleTop}>
-            <h3 className={s.company}>{r.company}</h3>
+            <Company role={r} />
             <span className={s.dates}>{r.dates}</span>
           </div>
           <p className={s.roleTitle}>{r.title}</p>

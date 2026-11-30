@@ -19,7 +19,8 @@ npm run lint
 
 Everything the site says lives in [`src/content/profile.ts`](src/content/profile.ts).
 Roles have a one-line `gist` for the outside of the die and full `points` for
-the inside.
+the inside. Give a role a `url` and its company name links to that website,
+opening in a new tab.
 
 Which section sits on which face is set in [`src/app/page.tsx`](src/app/page.tsx).
 Like a real die, opposite faces add up to 7:

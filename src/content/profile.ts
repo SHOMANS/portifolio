@@ -35,6 +35,8 @@ export const highlights = [
 export interface Role {
   company: string;
   context: string;
+  /** The company's website. Its name links there, opening in a new tab. */
+  url?: string;
   title: string;
   dates: string;
   mode: string;
@@ -49,6 +51,7 @@ export const recentWork: Role[] = [
     company: "InvoisorAI",
     context: "Independent product",
     title: "Founder and full-stack engineer",
+    url: "https://invoisorai.com",
     dates: "Mar 2026 – Sep 2026",
     mode: "Self-employed",
     gist: "An expense app that captures receipts offline and reads invoices with Document AI.",
@@ -63,6 +66,7 @@ export const recentWork: Role[] = [
     company: "Taawoni",
     context: "Yarno Information Technologies, Saudi Arabia",
     title: "Senior frontend developer",
+    url: "https://taawoni.com",
     dates: "May 2023 – Feb 2026",
     mode: "Remote",
     gist: "Led frontend across 7+ apps, including an AI career platform and national-ID sign-in.",
@@ -79,6 +83,7 @@ export const recentWork: Role[] = [
 
 export const earlierWork: Role[] = [
   {
+    url: "https://fabric.inc",
     company: "Fabric",
     context: "United States",
     title: "Full-stack software engineer",
@@ -93,6 +98,7 @@ export const earlierWork: Role[] = [
     ],
   },
   {
+    url: "https://kiitos.tech",
     company: "Kiitos Technologies (TAP)",
     context: "Palestine",
     title: "Software engineer",
@@ -119,6 +125,7 @@ export const earlierWork: Role[] = [
 
 export const teaching: Role[] = [
   {
+    url: "https://gazaskygeeks.com",
     company: "Gaza Sky Geeks",
     context: "Mercy Corps, Palestine",
     title: "Python instructor (volunteer)",
@@ -130,6 +137,7 @@ export const teaching: Role[] = [
     ],
   },
   {
+    url: "https://gazaskygeeks.com",
     company: "Gaza Sky Geeks",
     context: "Mercy Corps, Palestine",
     title: "Frontend instructor",

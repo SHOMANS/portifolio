@@ -21,7 +21,7 @@ const roles = (list: Role[]) =>
   list
     .map(
       (r) =>
-        `### ${r.title}, ${r.company} (${r.context})\n${r.dates}, ${r.mode.toLowerCase()}\n\n${r.points.map((p) => `- ${p}`).join("\n")}`,
+        `### ${r.title}, ${r.url ? `[${r.company}](${r.url})` : r.company} (${r.context})\n${r.dates}, ${r.mode.toLowerCase()}\n\n${r.points.map((p) => `- ${p}`).join("\n")}`,
     )
     .join("\n\n");
 
