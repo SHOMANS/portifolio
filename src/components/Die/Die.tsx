@@ -868,6 +868,8 @@ export function Die({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onWheel={onWheel}
+        // A screenshot on a face would otherwise be dragged as an image, instead of turning the die.
+        onDragStart={(e) => e.preventDefault()}
         onClickCapture={(e) => {
           if (performance.now() < suppressClickUntil.current) {
             e.preventDefault();
