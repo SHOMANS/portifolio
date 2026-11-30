@@ -5,13 +5,13 @@
  * Each of the 12 edges is one chamfer strip joining two faces, and each of the
  * 8 corners is a small triangle joining three strips, so the surface is closed
  * from every angle. The strips are lit with a gradient that runs from one
- * face's lighting to the other's (see paint() in Die.tsx), which makes the
- * chamfer read as a smoothly rounded edge.
+ * face's lighting to the other's (see paint.ts), which makes the chamfer read
+ * as a smoothly rounded edge.
  *
  * Positions are in pixels, so parts are rebuilt when the die is resized.
  */
-import { FACE_NUMBERS, normalOf, type Tone } from "@/lib/die";
-import type { Vec3 } from "@/lib/quaternion";
+import { FACE_NUMBERS, PLACEMENT, normalOf, type FaceNumber, type Tone } from "@/lib/die";
+import { conjugate, multiply, rotX, toCssMatrix, type Quat, type Vec3 } from "@/lib/quaternion";
 
 /** Edge radius as a fraction of the face size. Must match --bevel in Die.module.css. */
 export const BEVEL = 0.06;
@@ -126,3 +126,45 @@ export function partTransforms(size: number) {
 
   return { edges, corners };
 }
+
+/* ---------- the open lid ---------- */
+
+/** A lid swung open, ready to place its parts. */
+export interface LidSwing {
+  /** Swings a point in the face's own frame (centred on the die). */
+  local: string;
+  /** Swings a point in die space. */
+  css: string;
+  /** Turns normals, for the lighting. */
+  q: Quat;
+  /** The face's outward normal, before it swings. */
+  normal: Vec3;
+}
+
+/**
+ * The lid of an open face: the face itself with its four rounded edges and
+ * corners, one solid slab as thick as the bevel. Below it the box is cut flat,
+ * so the walls show their thickness as a rim around the opening (.wallRim in
+ * Die.module.css). The lid swings on a hinge along its bottom outer edge, where
+ * it meets the box.
+ */
+export function lidHinge(face: FaceNumber, deg: number, size: number): LidSwing {
+  const place = PLACEMENT[face].q;
+  const down = (size * (0.5 + BEVEL)).toFixed(2);
+  const back = (size * 0.5).toFixed(2);
+  const local = `translate3d(0px,${down}px,${back}px) rotateX(${deg.toFixed(3)}deg) translate3d(0px,-${down}px,-${back}px)`;
+  return {
+    local,
+    css: `${toCssMatrix(place)} ${local} ${toCssMatrix(conjugate(place))}`,
+    q: multiply(place, multiply(rotX(deg), conjugate(place))),
+    normal: normalOf(face),
+  };
+}
+
+/**
+ * Whether a part of the die belongs to the lid, by its normal: an edge
+ * belongs if either face it joins is the lid (`min` 0.5), a corner if it
+ * leans toward the lid at all (`min` 0).
+ */
+export const onLid = (lid: LidSwing, normal: Vec3, min: number) =>
+  normal[0] * lid.normal[0] + normal[1] * lid.normal[1] + normal[2] * lid.normal[2] > min;

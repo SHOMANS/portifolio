@@ -168,12 +168,15 @@ first-time visitors hear it.
 | `src/lib/sound.ts` | The sounds, made in the browser with the Web Audio API, and the sound on/off setting |
 | `src/lib/site.ts`, `structuredData.ts` | The site address, search wording and schema.org data |
 | `src/components/Die/Die.tsx` | The die itself: state, the frame loop, turning, dragging and the flight inside |
+| `src/components/Die/moves.ts` | Turning, the fly-in, the camera flying inside and the lean toward the mouse, as pure functions of time |
+| `src/components/Die/colourChange.ts` | Changing colour: the spin, the flash and the sweep |
+| `src/components/Die/paint.ts` | Writes a pose to every face, edge and corner, with its lighting |
 | `src/components/Die/DieFace.tsx` | One face: its heading, summary and buttons under the light layers |
 | `src/components/Die/Interior.tsx` | The room inside, with the far wall and its "more below" arrow |
 | `src/components/Die/Controls.tsx` | The name, colour picker, arrows and dock around the die |
 | `src/components/Die/Conjure.tsx` | Splits headings into letters so they can conjure themselves out of a glow |
 | `src/components/Die/Starfield.tsx` | The sky: Milky Way, nebulae, stars and dust that streams past as the camera moves |
-| `src/components/Die/geometry.ts` | The rounded edges and corners that make the die solid |
+| `src/components/Die/geometry.ts` | The rounded edges and corners that make the die solid, and the hinge of an open lid |
 | `src/components/Die/lighting.ts` | Key light, accent rim light and gloss, per surface per frame |
 | `src/components/Die/motion.ts` | Easing and the springy settle when the die lands on a face |
 | `src/components/faces/` | What each face shows (server components) |
