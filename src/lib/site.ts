@@ -19,14 +19,14 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 /** Last time the CV content changed; tells search engines the profile is current. */
-export const CONTENT_UPDATED = "2026-11-29";
+export const CONTENT_UPDATED = "2026-11-30";
 
 /** Shown as the page title in search results (keep it under ~60 characters). */
 export const SEO_TITLE = `${person.name} | Full-Stack Engineer, React & Next.js, London`;
 
 /** Shown under the title in search results (keep it under ~160 characters). */
 export const SEO_DESCRIPTION =
-  "Mohammed Shoman: London-based full-stack software engineer with 5+ years in React, Next.js, TypeScript, Node.js and NestJS, building enterprise and AI products.";
+  "Mohammed Shoman: London full-stack engineer who delivers production-ready web and mobile apps end to end, with React, Next.js, Node.js and NestJS.";
 
 export const SEO_KEYWORDS = [
   person.name,

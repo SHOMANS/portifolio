@@ -66,7 +66,7 @@ export const projects: Project[] = [
     icon: { light: iconLight, dark: iconDark },
     tagline: "An AI receipt and invoice scanner for freelancers and small businesses.",
     role: "Founder and full-stack engineer",
-    status: "Live on the App Store and Google Play",
+    status: "Built end to end, and live on the App Store and Google Play",
     links: [
       { label: "Website", href: "https://invoisorai.com" },
       { label: "App Store", href: "https://apps.apple.com/app/invoisorai/id6779750615" },
@@ -117,6 +117,7 @@ export const projects: Project[] = [
     about:
       "Snap a receipt or invoice, or paste its text, and InvoisorAI reads the merchant, date, line items, tax and total, checks that the numbers add up, and files every item under a category. Over time it shows where your money goes: by store, by category, and against a monthly budget.",
     built: [
+      "All of it, end to end, from the first commit to launch on both app stores.",
       "The iPhone and Android app in React Native and Expo. It captures receipts offline and processes them once you are back online.",
       "The NestJS API and PostgreSQL database behind expenses, sign-in and documents.",
       "Receipt and invoice extraction with Google Document AI, and subscriptions through RevenueCat.",

@@ -9,9 +9,9 @@ export const person = {
   role: "Full-stack software engineer",
   location: "London, United Kingdom",
   headline:
-    "I build web and mobile products with React, Next.js and TypeScript, and the Node.js and NestJS services behind them.",
+    "I deliver production-ready web and mobile apps end to end, from the React and Next.js front end to the Node.js and NestJS services behind it.",
   summary:
-    "Five years of shipping enterprise platforms and AI-powered products. I have led frontend delivery, set engineering standards across teams, and mentored developers along the way.",
+    "Five years of shipping complete products from idea to launch, including InvoisorAI, my own app on both app stores. I have also led frontend delivery and mentored developers.",
   links: {
     email: "mohammedshoman9@gmail.com",
     phone: "+44 7351 817127",
@@ -26,6 +26,7 @@ export const person = {
 
 /** Shown inside the intro face. Every line is drawn from the CV. */
 export const highlights = [
+  "Delivered production-ready apps end to end, from the first commit to live users: InvoisorAI's iPhone and Android app, its API and database, the web app and the website.",
   "Set the frontend engineering standards for 7+ applications at Taawoni, and saw them adopted through code review.",
   "Built AI features end to end: GPT-powered CV analysis, and invoice extraction with Google Document AI.",
   "Worked remotely with teams in Saudi Arabia, the United States and the United Arab Emirates.",
@@ -58,6 +59,7 @@ export const experience: Role[] = [
     mode: "Self-employed",
     gist: "An expense app that captures receipts offline and reads invoices with Document AI.",
     points: [
+      "Built and launched the whole product end to end, from the mobile app to the API, web app and website. It is live on the App Store and Google Play.",
       "Built a React Native and Expo expense-management app with offline receipt capture and cloud-based invoice processing once connectivity is restored.",
       "Built NestJS APIs backed by PostgreSQL for expense management, authentication and documents.",
       "Integrated Google Document AI for invoice data extraction and RevenueCat for subscriptions.",
