@@ -208,9 +208,33 @@
   color-scheme: light;
 }
 
-:root {
+/* Also on any element that keeps a theme of its own (the die, mid-change). */
+:root,
+[data-theme] {
   --hairline: rgb(var(--ink-rgb) / 0.16);
   --hairline-strong: rgb(var(--ink-rgb) / 0.32);
+}
+
+/*
+ * Changing theme (pickTheme in Die.tsx): the new colours sweep out from the
+ * die in a widening circle over the old ones, which hold still. The circle is
+ * animated from JS (writeTheme in src/lib/themes.ts). The die has a layer of
+ * its own, drawn live above the sweep so it keeps spinning through it.
+ * Visitors who ask for less motion get the new colours at once, with no sweep.
+ * While the sweep runs (about a second) the browser holds clicks back.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(die) {
+  display: none;
+}
+
+::view-transition-new(die) {
+  animation: none;
 }
 
 *,

@@ -79,7 +79,80 @@ export function readTheme(): ThemeId {
   return isThemeId(t) ? t : DEFAULT_THEME;
 }
 
-export function writeTheme(id: ThemeId) {
+/** Theme cross-fades still running (a quick second click cuts the first short). */
+let fades = 0;
+
+/**
+ * Whether the page is cross-fading to a new theme. The fade lays the browser's
+ * own layer over the page, which reads as the pointer leaving it; the die uses
+ * this to hold its tilt still instead of relaxing mid-fade.
+ */
+export const themeFading = () => fades > 0;
+
+/** Whether this browser can sweep new colours across the page (view transitions). */
+export const canSweep = () => typeof document.startViewTransition === "function";
+
+/** How new colours sweep across the page: see writeTheme. */
+export interface Sweep {
+  /** Where the sweep starts, and how far it has to reach. */
+  x: number;
+  y: number;
+  reach: number;
+  /** How long after the colours change it sets off, and how it moves. */
+  delay: number;
+  duration: number;
+  easing: string;
+  /**
+   * An element that keeps the old colours until its data-theme is taken off,
+   * so it can change on its own cue (the die, when it bursts).
+   */
+  keep?: HTMLElement | null;
+}
+
+/**
+ * Switch theme. With a `sweep`, where the browser supports view transitions,
+ * the page changes colour at once but out of sight, under a still picture of
+ * the old one; after `delay` the new colours spread out from a point in a
+ * widening circle (see ::view-transition in globals.css). The work of
+ * changing colour happens up front, so nothing stutters once things move.
+ * Without a sweep, or in older browsers, the colours change at once.
+ *
+ * Resolves when the transition is under way: true if it will sweep.
+ */
+export function writeTheme(id: ThemeId, sweep?: Sweep): Promise<boolean> {
+  if (id === readTheme()) return Promise.resolve(false);
+  if (!sweep || !canSweep()) {
+    applyTheme(id);
+    return Promise.resolve(false);
+  }
+  const before = readTheme();
+  const keep = sweep.keep;
+  fades++;
+  const transition = document.startViewTransition(() => {
+    if (keep) keep.dataset.theme = before;
+    applyTheme(id);
+  });
+  transition.finished.finally(() => {
+    fades--;
+  });
+  return transition.ready.then(
+    () => {
+      const { x, y, reach, delay, duration, easing } = sweep;
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+        { delay, duration, easing, fill: "both", pseudoElement: "::view-transition-new(root)" },
+      );
+      return true;
+    },
+    // Skipped (say, the tab was hidden): the colours have changed anyway.
+    () => {
+      if (keep) delete keep.dataset.theme;
+      return false;
+    },
+  );
+}
+
+function applyTheme(id: ThemeId) {
   document.documentElement.dataset.theme = id;
   try {
     localStorage.setItem(THEME_STORAGE_KEY, id);

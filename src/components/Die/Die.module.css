@@ -37,6 +37,53 @@
   pointer-events: none;
 }
 
+/*
+ * Changing colour (pickTheme in Die.tsx). The flare is a burst of light over
+ * the die as it changes; the sweep is the glowing ring at the edge of the new
+ * colours as they spread across the page. Both rest invisible and are
+ * animated from JS.
+ */
+.flare {
+  /* The new theme's accent, set from JS as the die starts to spin. */
+  --flare: var(--signal);
+
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  /* White-hot at the heart, then the new colour, out past the die's corners. */
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.95),
+    color-mix(in srgb, var(--flare) 92%, transparent) 24%,
+    color-mix(in srgb, var(--flare) 62%, transparent) 50%,
+    color-mix(in srgb, var(--flare) 20%, transparent) 70%,
+    transparent 84%
+  );
+  opacity: 0;
+  pointer-events: none;
+  /* Drawn ahead of time, so the flash costs nothing on the frame it starts. */
+  will-change: opacity, transform;
+}
+
+/* Sized once at full reach, then scaled up by the compositor: no repaints. */
+.sweep {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  translate: -50% -50%;
+  scale: 0;
+  border: 2px solid rgb(var(--signal-rgb) / 0.9);
+  border-radius: 50%;
+  box-shadow:
+    0 0 28px 6px rgb(var(--signal-rgb) / 0.4),
+    inset 0 0 48px 12px rgb(var(--signal-rgb) / 0.28);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Darkens the corners of space, for depth. Sits between the sky and the die. */
 .root::after {
   content: "";
@@ -52,6 +99,8 @@
 .scene {
   position: relative;
   z-index: 1;
+  /* Its own layer when the theme changes, so the die stays live (globals.css). */
+  view-transition-name: die;
   display: grid;
   place-items: center;
   touch-action: none;

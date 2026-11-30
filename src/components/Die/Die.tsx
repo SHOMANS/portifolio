@@ -35,7 +35,16 @@ import {
   type Quat,
   type Vec3,
 } from "@/lib/quaternion";
-import { DEFAULT_THEME, readTheme, subscribeTheme } from "@/lib/themes";
+import {
+  DEFAULT_THEME,
+  THEMES,
+  canSweep,
+  readTheme,
+  subscribeTheme,
+  themeFading,
+  writeTheme,
+  type ThemeId,
+} from "@/lib/themes";
 import { REDUCED_MOTION_QUERY, useReducedMotion } from "@/lib/useReducedMotion";
 import { Dock, TopBar, TurnArrows } from "./Controls";
 import { DieFace } from "./DieFace";
@@ -78,6 +87,19 @@ interface Drag {
   samples: [time: number, angle: number][];
 }
 
+/** A theme change in progress: see FLOURISH_MS. */
+interface Flourish {
+  start: number;
+  /** The colour to burst into; a pick during the wind-up replaces it. */
+  theme: ThemeId;
+  flared: boolean;
+  burst: boolean;
+  /** The page has its new colours already, under the sweep; the burst only frees the die. */
+  swept: boolean;
+  /** A pick after the burst, played once this one lands. */
+  next: ThemeId | null;
+}
+
 /** Opening runs 0 → 1, stepping out runs back to 0. */
 interface Opening {
   from: number;
@@ -103,6 +125,35 @@ const CLOSE_MS = 1500;
 /** How far the die leans toward the mouse, and how soon it settles back flat. */
 const TILT_DEG = 4.5;
 const TILT_RELAX_MS = 1400;
+
+/*
+ * Picking a colour (pickTheme): the die winds up into two full turns. At top
+ * speed it flares with light and bursts into the new colours, which sweep out
+ * from it across the sky in a widening ring. Then it lands back on its face.
+ *
+ * The page changes colour the moment you pick, while the die is still at rest,
+ * hidden under a still picture of the old colours (writeTheme in themes.ts).
+ * The die keeps its old colours until the burst, which then has almost no
+ * work to do, so the spin never stutters at full speed.
+ */
+const FLOURISH_MS = 1500;
+const FLOURISH_TURNS = Math.PI * 4;
+const FLOURISH_AXIS: Vec3 = [0.22, 1, 0.12];
+/** How far back the die dips while it spins, in die sizes. */
+const FLOURISH_DIP = 0.45;
+/** When the die bursts into its new colours, as a fraction of the spin. */
+const BURST_AT = 0.42;
+/**
+ * The flare, in the new colour, peaks right at the burst and covers the die,
+ * so the moment it changes colour (a full repaint, slow on some phones) is
+ * hidden in the flash.
+ */
+const FLARE_MS = 720;
+const FLARE_PEAK = 0.32;
+const FLARE_AT = BURST_AT - (FLARE_MS * FLARE_PEAK) / FLOURISH_MS;
+/** How long the new colours take to reach the corners of the screen. */
+const SWEEP_MS = 1000;
+const SWEEP_EASE = "cubic-bezier(0.45, 0, 0.15, 1)";
 
 /**
  * The lid of an open face: the face itself with its four rounded edges and
@@ -178,6 +229,15 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const cornerEls = useRef<(HTMLElement | null)[]>([]);
   /** The underside of the lid, seen once it swings open. */
   const lidUnderRef = useRef<HTMLDivElement>(null);
+  /** A flash of light over the die, and the ring at the edge of the colour sweep. */
+  const flareRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const sweepRef = useRef<HTMLDivElement>(null);
+  const flourish = useRef<Flourish | null>(null);
+  /** How far the die alone has dipped back; the sky does not follow it. */
+  const dip = useRef(0);
+  /** The colour just picked, shown as selected before the die bursts into it. */
+  const [picked, setPicked] = useState<ThemeId | null>(null);
   /** Static transforms of the edges and corners, rebuilt when the die is resized. */
   const parts = useRef(partTransforms(520));
 
@@ -217,7 +277,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     const lean =
       t.x === 0 && t.y === 0 ? IDENTITY : multiply(rotY(t.y), rotX(t.x));
     const shown = multiply(lean, multiply(spin, q));
-    const lift = `translateZ(${z.toFixed(2)}px)`;
+    const lift = `translateZ(${(z + dip.current).toFixed(2)}px)`;
     const oriented = `${lift} ${toCssMatrix(shown)}`;
 
     const lidN = lidDeg.current !== 0 ? lidFace.current : null;
@@ -314,6 +374,67 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     view.current.warp = 1 + 0.9 * u;
   }, []);
 
+  /** The die's centre on screen, and how far a sweep from there must reach. */
+  const sweepOrigin = () => {
+    const rig = rigRef.current?.getBoundingClientRect();
+    const x = rig ? rig.left + rig.width / 2 : window.innerWidth / 2;
+    const y = rig ? rig.top + rig.height / 2 : window.innerHeight / 2;
+    // Far enough to reach the furthest corner of the screen.
+    const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    return { x, y, reach };
+  };
+
+  /** The flare bursts in the new theme's accent, whatever the die still shows. */
+  const colourFlare = (id: ThemeId) => {
+    const accent = THEMES.find((t) => t.id === id)?.swatch.pip;
+    if (accent) flareRef.current?.style.setProperty("--flare", accent);
+  };
+
+  /** Each theme sets how glossy the die is and how strong its rim light is. */
+  const readStrengths = useCallback(() => {
+    // From the die itself, which may still be keeping its old theme.
+    const css = getComputedStyle(sceneRef.current ?? document.documentElement);
+    strengths.current = {
+      gloss: Number.parseFloat(css.getPropertyValue("--gloss-strength")) || 0.1,
+      rim: Number.parseFloat(css.getPropertyValue("--rim-strength")) || 0.5,
+    };
+  }, []);
+
+  /**
+   * The moment the die bursts into a new colour. With a sweep, the page has
+   * its new colours already and the sweep sets off now by itself, so the die
+   * only lets go of its old ones. Without one, the colours change here.
+   * Either way a glowing ring runs out from the die, just inside the edge of
+   * the new colours.
+   */
+  const burstInto = useCallback(
+    (f: Flourish) => {
+      const scene = sceneRef.current;
+      if (f.swept) {
+        if (scene) delete scene.dataset.theme;
+        readStrengths();
+      } else {
+        writeTheme(f.theme);
+      }
+      const ring = sweepRef.current;
+      if (!ring) return;
+      const { x, y, reach } = sweepOrigin();
+      // Full size from the start, just inside the edge of the sweep, and
+      // scaled up from nothing: the compositor does the rest.
+      const across = `${(reach * 2 - 8).toFixed(0)}px`;
+      Object.assign(ring.style, { left: `${x}px`, top: `${y}px`, width: across, height: across });
+      ring.animate(
+        [
+          { scale: 0, opacity: 1 },
+          { opacity: 1, offset: 0.7 },
+          { scale: 1, opacity: 0 },
+        ],
+        { duration: SWEEP_MS, easing: SWEEP_EASE },
+      );
+    },
+    [readStrengths],
+  );
+
   /** Run the frame loop until every running animation has settled. */
   const kick = useCallback(() => {
     if (raf.current) return;
@@ -357,6 +478,48 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         }
       }
 
+      const f = flourish.current;
+      dip.current = 0;
+      if (f) {
+        const t = clamp((now - f.start) / FLOURISH_MS, 0, 1);
+        let turn = fromAxisAngle(FLOURISH_AXIS, FLOURISH_TURNS * easeInOut(t));
+        // Land with a little rock, like the fly-in.
+        const landing = clamp((t - 0.8) / 0.2, 0, 1);
+        if (landing > 0) {
+          const rock = 0.09 * Math.sin(landing * Math.PI * 2) * (1 - landing) ** 1.5;
+          turn = multiply(fromAxisAngle([1, 0, 0.3], rock), turn);
+        }
+        spin = multiply(turn, spin);
+        dip.current = -size.current * FLOURISH_DIP * Math.sin(Math.PI * t) ** 2;
+        if (!f.flared && t >= FLARE_AT) {
+          f.flared = true;
+          flareRef.current?.animate(
+            [
+              { opacity: 0, transform: "scale(0.45)" },
+              { opacity: 1, transform: "scale(1)", offset: FLARE_PEAK },
+              { opacity: 0, transform: "scale(1.8)" },
+            ],
+            { duration: FLARE_MS, easing: "ease-out" },
+          );
+        }
+        if (!f.burst && t >= BURST_AT) {
+          f.burst = true;
+          burstInto(f);
+        }
+        if (t >= 1) {
+          spin = IDENTITY;
+          dip.current = 0;
+          flourish.current = null;
+          if (f.next && f.next !== readTheme()) {
+            flourish.current = { start: now, theme: f.next, flared: false, burst: false, swept: false, next: null };
+            colourFlare(f.next);
+            setPicked(f.next);
+          } else {
+            setPicked(null);
+          }
+        }
+      }
+
       const o = opening.current;
       if (o) {
         const t = clamp((now - o.start) / o.duration, 0, 1);
@@ -374,7 +537,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       const tl = tilt.current;
       const dt = tl.lastFrame ? Math.min(64, now - tl.lastFrame) : 16;
       tl.lastFrame = now;
-      if (now - tl.lastMove > TILT_RELAX_MS) {
+      // Hold the lean through a theme cross-fade, so the die does not move under it.
+      if (now - tl.lastMove > TILT_RELAX_MS && !themeFading()) {
         tl.tx = 0;
         tl.ty = 0;
       }
@@ -399,7 +563,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       paint(q, z, spin);
 
       const warping = view.current.warp < 1;
-      if (motion.current || intro.current || opening.current || leaning || warping) {
+      if (motion.current || intro.current || flourish.current || opening.current || leaning || warping) {
         raf.current = requestAnimationFrame(loop);
       } else {
         raf.current = 0;
@@ -407,7 +571,52 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       }
     };
     raf.current = requestAnimationFrame(loop);
-  }, [applyOpenness, paint]);
+  }, [applyOpenness, burstInto, paint]);
+
+  /** Pick a colour theme: the die spins up and bursts into it (see FLOURISH_MS). */
+  const pickTheme = useCallback(
+    (id: ThemeId) => {
+      const f = flourish.current;
+      if (f) {
+        // Still winding up: burst into this one instead. Already burst: play it next.
+        if (f.burst) {
+          f.next = id;
+        } else {
+          f.theme = id;
+          colourFlare(id);
+        }
+        setPicked(id);
+        return;
+      }
+      if (id === readTheme()) return;
+      if (reducedRef.current) {
+        writeTheme(id);
+        return;
+      }
+      const next: Flourish = { start: performance.now(), theme: id, flared: false, burst: false, swept: false, next: null };
+      flourish.current = next;
+      colourFlare(id);
+      setPicked(id);
+      if (!canSweep()) {
+        kick();
+        return;
+      }
+      // Change the page's colours now, out of sight, and set the sweep to go
+      // off at the burst. The spin starts once that is done.
+      void writeTheme(id, {
+        ...sweepOrigin(),
+        delay: BURST_AT * FLOURISH_MS,
+        duration: SWEEP_MS,
+        easing: SWEEP_EASE,
+        keep: sceneRef.current,
+      }).then((swept) => {
+        next.swept = swept;
+        next.start = performance.now();
+        kick();
+      });
+    },
+    [kick],
+  );
 
   /** Turn the die so `target` faces the viewer. */
   const goTo = useCallback(
@@ -468,7 +677,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
 
   const openFace = useCallback(
     (n: FaceNumber) => {
-      if (intro.current || motion.current || n !== activeRef.current) return;
+      if (intro.current || motion.current || flourish.current || n !== activeRef.current) return;
       if (lidFace.current && lidFace.current !== n) return;
       if (!opener.current) {
         opener.current =
@@ -589,15 +798,11 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     reducedRef.current = reduced;
   }, [reduced]);
 
-  // Each theme sets how glossy the die is and how strong its rim light is.
+  // A new theme can change how glossy the die is.
   useEffect(() => {
-    const css = getComputedStyle(document.documentElement);
-    strengths.current = {
-      gloss: Number.parseFloat(css.getPropertyValue("--gloss-strength")) || 0.1,
-      rim: Number.parseFloat(css.getPropertyValue("--rim-strength")) || 0.5,
-    };
+    readStrengths();
     paint(shownQ.current, shownZ.current, introSpin.current);
-  }, [theme, paint]);
+  }, [theme, paint, readStrengths]);
 
   /* ---------- keyboard ---------- */
 
@@ -662,6 +867,8 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   };
 
   const onRootPointerLeave = () => {
+    // A theme cross-fade covers the page, which reads as the pointer leaving.
+    if (themeFading()) return;
     tilt.current.lastMove = 0;
     kick();
   };
@@ -784,9 +991,19 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     >
       <Starfield view={view} reducedMotion={reduced} theme={theme} />
 
-      <TopBar active={active} theme={theme} interactive={outsideUi} onHome={() => goTo(1)} />
+      <TopBar
+        active={active}
+        theme={picked ?? theme}
+        interactive={outsideUi}
+        onHome={() => goTo(1)}
+        onPickTheme={pickTheme}
+      />
+
+      {/* The glowing edge of a new colour sweeping across the page. */}
+      <div ref={sweepRef} className={s.sweep} aria-hidden="true" />
 
       <div
+        ref={sceneRef}
         className={s.scene}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -863,6 +1080,9 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
               />
             </div>
           </div>
+
+          {/* Light flaring over the die as it bursts into a new colour. */}
+          <div ref={flareRef} className={s.flare} aria-hidden="true" />
 
           <TurnArrows active={active} labels={labels} interactive={outsideUi} onTurn={goTo} />
         </div>

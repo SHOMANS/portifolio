@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { FACE_NUMBERS, neighbour, type Direction, type FaceNumber } from "@/lib/die";
-import { SHOW_THEME_PICKER, THEMES, writeTheme, type ThemeId } from "@/lib/themes";
+import { SHOW_THEME_PICKER, THEMES, type ThemeId } from "@/lib/themes";
 import { Pips } from "../Pips";
 import type { Labels } from "./types";
 import s from "./Controls.module.css";
@@ -13,17 +13,19 @@ import s from "./Controls.module.css";
  * inside it, when they fade away.
  */
 
-/** Your name (back to the intro) and the colour picker. */
+/** Your name (back to the intro) and the colour picker. The die animates a new colour. */
 export function TopBar({
   active,
   theme,
   interactive,
   onHome,
+  onPickTheme,
 }: {
   active: FaceNumber;
   theme: ThemeId;
   interactive: boolean;
   onHome: () => void;
+  onPickTheme: (id: ThemeId) => void;
 }) {
   const atHome = active === 1;
   return (
@@ -48,7 +50,7 @@ export function TopBar({
               aria-label={t.label}
               aria-pressed={theme === t.id}
               title={t.label}
-              onClick={() => writeTheme(t.id)}
+              onClick={() => onPickTheme(t.id)}
               style={{ "--swatch-face": t.swatch.face, "--swatch-pip": t.swatch.pip } as CSSProperties}
             >
               <span className={s.swatchPip} />
