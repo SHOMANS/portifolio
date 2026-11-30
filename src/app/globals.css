@@ -5,6 +5,7 @@
  * Faces are coloured by axis, as in the first version of this site:
  * --face-z front and back, --face-x left and right, --face-y top and bottom.
  * --signal is the accent: pips, buttons, links, focus.
+ * --sky (optional) replaces the background behind the stars.
  */
 
 /* Teal: the original. Deep sea at night, aquamarine pips. */
@@ -125,6 +126,48 @@
   color-scheme: dark;
 }
 
+/* Midnight: an indigo night with a violet glow in the corner, blue pips and violet sparks. */
+[data-theme="midnight"] {
+  --void: #080b16;
+  --deep: #30234f;
+  /* A violet glow from the top right, fading into the night. */
+  --sky: radial-gradient(ellipse at top right, #30234f 0%, var(--void) 65%);
+  --face-z: #1b2756;
+  --face-x: #30234f;
+  --face-y: #142e4d;
+  --ink: #f2f5ff;
+  --ink-rgb: 242 245 255;
+  --ink-muted: #a6b0ca;
+  --ink-dim: #a6b0ca;
+  --signal: #6ea8ff;
+  --signal-rgb: 110 168 255;
+  /* Conjured text glows violet, the palette's accent. */
+  --glow-rgb: 177 140 255;
+  --on-signal: #080b16;
+
+  --face-light: 8%;
+  --face-dark: 30%;
+  --shade-color: #04060d;
+  --lining-depth: 58%;
+  --depth-shadow: rgb(4 6 14 / 0.5);
+
+  --star-a: #f2f5ff;
+  --star-b: #6ea8ff;
+  --star-c: #b18cff;
+  --nebula-a: 48 35 79;
+  --nebula-b: 27 39 86;
+  --nebula-c: 20 26 48;
+  --nebula-d: 120 90 200;
+  --nebula-strength: 1.4;
+  --milky-way: 205 215 255;
+
+  --gloss-strength: 0.1;
+  --rim-strength: 0.55;
+  --vignette: rgb(3 4 10 / 0.72);
+
+  color-scheme: dark;
+}
+
 /* Ivory: a classic die, white with a red pip, on a pale moon-grey sky. */
 [data-theme="ivory"] {
   --void: #c3c9d2;
@@ -185,7 +228,8 @@ body {
 
 body {
   overflow: hidden;
-  background: radial-gradient(ellipse 80% 70% at 50% 45%, var(--deep) 0%, var(--void) 70%);
+  /* A theme can set its own --sky; otherwise a glow behind the die. */
+  background: var(--sky, radial-gradient(ellipse 80% 70% at 50% 45%, var(--deep) 0%, var(--void) 70%));
   background-color: var(--void);
   color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;

@@ -25,6 +25,12 @@ export const THEMES = [
     themeColor: "#02040f",
   },
   {
+    id: "midnight",
+    label: "Midnight",
+    swatch: { face: "#1b2756", pip: "#6ea8ff" },
+    themeColor: "#080b16",
+  },
+  {
     id: "ivory",
     label: "Ivory",
     swatch: { face: "#f8f5ee", pip: "#9c1b22" },
@@ -35,7 +41,7 @@ export const THEMES = [
 export type ThemeId = (typeof THEMES)[number]["id"];
 
 /** The theme a first-time visitor sees. */
-export const DEFAULT_THEME: ThemeId = "teal";
+export const DEFAULT_THEME: ThemeId = "midnight";
 
 /**
  * Show the colour picker to visitors. Set to false to lock the site to

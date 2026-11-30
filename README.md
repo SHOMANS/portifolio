@@ -65,14 +65,18 @@ turns, opening and closing are instant.
 
 ## Colour themes
 
-Four palettes, each a set of CSS tokens in [`src/app/globals.css`](src/app/globals.css):
+Five palettes, each a set of CSS tokens in [`src/app/globals.css`](src/app/globals.css):
 
-| Theme  | Faces (front/back, sides, top/bottom) | Accent      |
-| ------ | ------------------------------------- | ----------- |
-| Teal   | teal, slate, blue (the original)      | aquamarine  |
-| Ember  | garnet, plum, copper                  | amber       |
-| Aurora | pine, violet, night blue              | aurora pink |
-| Ivory  | ivory, bone, pearl (a light theme)    | die red     |
+| Theme    | Faces (front/back, sides, top/bottom) | Accent      |
+| -------- | ------------------------------------- | ----------- |
+| Teal     | teal, slate, blue (the original)      | aquamarine  |
+| Ember    | garnet, plum, copper                  | amber       |
+| Aurora   | pine, violet, night blue              | aurora pink |
+| Midnight | indigo, violet, deep blue             | sky blue    |
+| Ivory    | ivory, bone, pearl (a light theme)    | die red     |
+
+A theme can also set `--sky` to replace the background behind the stars;
+Midnight uses it for a violet glow from the top-right corner.
 
 Each keeps text, accent and muted text at 4.5:1 or better on every face.
 Visitors pick one with the small dice in the top-right corner, and the choice is
