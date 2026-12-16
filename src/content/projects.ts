@@ -13,6 +13,11 @@ import signinDark from "./projects/invoisorai/signin-dark.webp";
 import signinLight from "./projects/invoisorai/signin-light.webp";
 import websiteDark from "./projects/invoisorai/website-dark.webp";
 import websiteLight from "./projects/invoisorai/website-light.webp";
+import timeisHome from "./projects/timeis/home.webp";
+import timeisIcon from "./projects/timeis/icon.webp";
+import timeisLocked from "./projects/timeis/locked.webp";
+import timeisRule from "./projects/timeis/rule.webp";
+import timeisUnlock from "./projects/timeis/unlock.webp";
 
 /**
  * The products on the Portfolio face. Images live next to this file in
@@ -141,5 +146,63 @@ export const projects: Project[] = [
       "RevenueCat",
       "Next.js",
     ],
+  },
+  {
+    name: "time is",
+    url: "https://timeis.slashsolution.com",
+    icon: { light: timeisIcon, dark: timeisIcon },
+    tagline: "Give the apps that eat your day a time limit.",
+    role: "Designer and developer",
+    status: "Live on the App Store, and coming soon to Android",
+    links: [
+      { label: "Website", href: "https://timeis.slashsolution.com" },
+      {
+        label: "App Store",
+        href: "https://apps.apple.com/app/time-is-reduce-distraction/id6840785117",
+      },
+    ],
+    screens: [
+      {
+        light: timeisHome,
+        dark: timeisHome,
+        caption: "Home",
+        alt: "time is home screen: 8 minutes left of the limit on social apps, and the time until the next reset.",
+      },
+      {
+        light: timeisLocked,
+        dark: timeisLocked,
+        caption: "Time is up",
+        alt: "time is lock screen: the time is used up, so the apps stay locked until the next reset.",
+      },
+      {
+        light: timeisUnlock,
+        dark: timeisUnlock,
+        caption: "Need it now?",
+        alt: "Options to unlock for 5, 15 or 30 minutes, or borrow 5 minutes for free.",
+      },
+      {
+        light: timeisRule,
+        dark: timeisRule,
+        caption: "A rule",
+        alt: "A rule: 20 minutes every 6 hours for Instagram, TikTok and YouTube.",
+      },
+    ],
+    about:
+      "You decide how much time your distracting apps get while you're thinking clearly. When it's used up, they lock until the next reset. Waiting is free; if you can't wait, you can borrow five minutes or pay for a short unlock. No account, no ads, and everything stays on the phone.",
+    built: [
+      "The iPhone app in React Native and Expo, from the first design to the App Store.",
+      "A native Screen Time module that uses Apple's FamilyControls, ManagedSettings and DeviceActivity to lock the chosen apps.",
+      "The rules engine: time windows, resets, streaks, changes that wait until the next reset, and the free 'borrow 5 minutes'.",
+      "In-app purchases for short unlocks, and the app's website.",
+    ],
+    features: [
+      "Limits apps, whole categories and websites picked with Apple's Screen Time picker",
+      "Limits from 5 minutes to 4 hours, coming back every 2, 4, 6 or 12 hours, or once a day",
+      "Locks the apps when the time runs out, until the next reset",
+      "Pausing or editing a rule waits until the next reset, so it can't be switched off in a weak moment",
+      "Keeps a streak of days within your limits",
+      "No account, no ads and no tracking",
+    ],
+    stack: ["React Native", "Expo", "TypeScript", "Swift", "Screen Time API", "zustand"],
   },
 ];
