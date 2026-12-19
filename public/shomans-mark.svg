@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 84" width="72" height="84" fill="none">
+  <title>Shomans</title>
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#234ebd"/><stop offset="1" stop-color="#5124bb"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#f6ffff"/><stop offset=".43" stop-color="#8bcdff"/><stop offset="1" stop-color="#b5a7ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#face)" d="M2 23 36 5l34 18v38L36 79 2 61Z"/>
+  <path fill="#071443" d="m2 23 34 18v38L2 61Z"/>
+  <path fill="url(#ribbon)" d="M31 1h10v7l29 15-13 7-21-11-18 9 52 21v12L41 76v7H31v-7L2 61l13-7 21 11 18-9L2 35V23L31 8Z"/>
+  <path fill="#fff" fill-opacity=".35" d="m2 23 34-18 34 18-13 7-21-11-18 9-4 2Z"/>
+  <g fill="#fff">
+    <circle cx="58" cy="37.5" r="4.7"/>
+    <circle cx="14" cy="46.5" r="4.7"/>
+  </g>
+</svg>

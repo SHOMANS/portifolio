@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 84" width="350" height="84" fill="none">
+  <title>Shomans</title>
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#234ebd"/><stop offset="1" stop-color="#5124bb"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#f6ffff"/><stop offset=".43" stop-color="#8bcdff"/><stop offset="1" stop-color="#b5a7ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#face)" d="M2 23 36 5l34 18v38L36 79 2 61Z"/>
+  <path fill="#071443" d="m2 23 34 18v38L2 61Z"/>
+  <path fill="url(#ribbon)" d="M31 1h10v7l29 15-13 7-21-11-18 9 52 21v12L41 76v7H31v-7L2 61l13-7 21 11 18-9L2 35V23L31 8Z"/>
+  <path fill="#fff" fill-opacity=".35" d="m2 23 34-18 34 18-13 7-21-11-18 9-4 2Z"/>
+  <g fill="#fff">
+    <circle cx="58" cy="37.5" r="4.7"/>
+    <circle cx="14" cy="46.5" r="4.7"/>
+  </g>
+  <g fill="#f4f7ff" transform="translate(87 21)">
+    <path d="M33 13H24C23 9 20 8 17 8 13 8 11 9.5 11 12c0 3 3 4 10 5.5C30 19.5 34 23 34 30c0 8-6 13-17 13C7 43 0 38 0 29h9c.5 4 4 6 9 6 4 0 7-1.5 7-4.5 0-3.1-3.6-4-10-5.5C6 23 2 20 2 13 2 5 8 0 17 0c10 0 15 5 16 13Z"/>
+    <path d="M39 0h9v15c2-3 5-5 10-5 7 0 11 5 11 13v19h-9V24c0-4-2-6-5.5-6S48 20 48 25v17h-9Z"/>
+    <path fill-rule="evenodd" d="M89 10a16 16.5 0 1 1 0 33 16 16.5 0 1 1 0-33m0 7.5c-4 0-7 3-7 9s3 9 7 9 7-3 7-9-3-9-7-9"/>
+    <path d="M109 11h8.5v4c2-3.5 5-5 9-5 4.5 0 7.5 2 9 5.5 2-3.5 5.5-5.5 10-5.5 7 0 11 4.5 11 12v20h-9V24q0-6-5-6t-5.2 6.5V42h-9V24q0-6-5-6T118 24.5V42h-9Z"/>
+    <path fill-rule="evenodd" d="M161 21q1-11 15-11 14 0 14 12v20h-8.5v-4q-3 5-10 5-11 0-11-9.5 0-9 12.5-10l8-.8v-1Q181 17 175.5 17q-5 0-5.5 4Zm20 7-6.5.9Q169 29.5 169 33q0 3.5 5 3.5 7 0 7-7Z"/>
+    <path d="M196 11h8.5v4q3-5 10.5-5 11 0 11 13v19h-9V24c0-4-2-6-5.5-6S205 20 205 25v17h-9Z"/>
+    <path d="M258 20h-8.5q-.6-3.5-5.5-3.5-4.5 0-4.5 2.8c0 2 2 2.6 8.5 3.9 8 1.6 11 4.1 11 9.3Q259 43 244.5 43 231 43 230 32h8.5q.7 4.3 6.3 4.3 5.2 0 5.2-3c0-2-2-2.7-8-3.9-8-1.5-11-4.2-11-9.4q0-10 13.5-10Q257 10 258 20Z"/>
+  </g>
+</svg>

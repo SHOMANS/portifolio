@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import type { Quat } from "@/lib/quaternion";
+import { toCssMatrix, type Quat } from "@/lib/quaternion";
+import { FACE_NUMBERS, PLACEMENT } from "@/lib/die";
 import styles from "./Die.module.css";
 
 export interface ViewState {
   /** Where the camera is looking: the die's orientation (plus any lean). */
   q: Quat;
-  /** 0 → 1 during the fly-in; widens the field of view like a jump to light speed. */
+  /** Changes the field of view as the camera travels inside. */
   warp: number;
   /** Camera distance from the die's centre, in die sizes. */
   camDist: number;
@@ -115,7 +116,7 @@ function makeSky(density: number) {
     const r = Math.sqrt(1 - u * u);
     const mag = rand();
     const tinted = rand();
-    const size = 0.35 + mag ** 4 * 2.1;
+    const size = 0.28 + mag ** 5 * 1.65;
     stars.push({
       v: [r * Math.cos(t), r * Math.sin(t), u],
       size,
@@ -123,7 +124,7 @@ function makeSky(density: number) {
       phase: rand() * Math.PI * 2,
       speed: 0.4 + rand() * 1.4,
       tone: tinted < 0.08 ? 1 : tinted < 0.2 ? 2 : 0,
-      spikes: size > 2.1,
+      spikes: size > 1.84,
     });
   }
 
@@ -195,6 +196,7 @@ export function Starfield({
   theme: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const nebulaRef = useRef<HTMLDivElement>(null);
   /** The current theme's colours, and whether the sky needs repainting in them. */
   const palette = useRef<SkyColours | null>(null);
   const repaint = useRef(true);
@@ -206,11 +208,13 @@ export function Starfield({
   }, [theme]);
 
   useEffect(() => {
+    const nebula = nebulaRef.current;
+    const skybox = nebula?.parentElement;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     const cache = document.createElement("canvas");
     const cctx = cache.getContext("2d");
-    if (!canvas || !ctx || !cctx) return;
+    if (!nebula || !skybox || !canvas || !ctx || !cctx) return;
 
     // Fewer stars on small screens: same look, less work for a phone.
     const density = Math.min(1.2, Math.max(0.4, (window.innerWidth * window.innerHeight) / (1440 * 900)));
@@ -374,16 +378,19 @@ export function Starfield({
         const twinkle = reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(t * s.speed + s.phase);
         const a = s.alpha * twinkle;
         ctx.fillStyle = starColours[s.tone];
-        ctx.globalAlpha = a * 0.16;
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.size * 3.2, 0, Math.PI * 2);
-        ctx.fill();
+        const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.size * 5);
+        halo.addColorStop(0, starColours[s.tone]);
+        halo.addColorStop(1, "transparent");
+        ctx.globalAlpha = a * 0.25;
+        ctx.fillStyle = halo;
+        ctx.fillRect(sx - s.size * 5, sy - s.size * 5, s.size * 10, s.size * 10);
+        ctx.fillStyle = starColours[s.tone];
         ctx.globalAlpha = a;
         ctx.beginPath();
         ctx.arc(sx, sy, s.size * 0.8, 0, Math.PI * 2);
         ctx.fill();
         if (s.spikes) {
-          const len = s.size * 7;
+          const len = s.size * 5;
           ctx.globalAlpha = a * 0.45;
           ctx.fillRect(sx - len, sy - 0.4, len * 2, 0.8);
           ctx.fillRect(sx - 0.4, sy - len, 0.8, len * 2);
@@ -405,7 +412,11 @@ export function Starfield({
       repaint.current = false;
 
       const r = matrix(v.q);
+      // The camera sits at the centre of a skybox. Its six textured planes
+      // use the same lens and orientation as the stars projected below.
       const focal = Math.max(w, h) * 0.6 * (0.3 + 0.7 * v.warp);
+      if (moving) nebula.style.transform = `translateZ(var(--radius)) ${toCssMatrix(v.q)}`;
+      if (!last || v.warp !== last[4]) skybox.style.setProperty("--radius", `${focal}px`);
       // On the frame the camera stops, redraw once more without motion streaks.
       if (moving || settling || recolour) drawStill(r, focal, moving);
       last = key;
@@ -425,5 +436,20 @@ export function Starfield({
     };
   }, [view, reducedMotion]);
 
-  return <canvas ref={canvasRef} className={styles.sky} aria-hidden="true" />;
+  return (
+    <div className={styles.universe} aria-hidden="true">
+      <div className={styles.skybox}>
+        <div ref={nebulaRef} className={styles.nebula}>
+          {FACE_NUMBERS.map((n) => (
+            <div
+              key={n}
+              className={styles.cloud}
+              style={{ transform: `${PLACEMENT[n].css} translateZ(calc(-1 * var(--radius)))` }}
+            />
+          ))}
+        </div>
+      </div>
+      <canvas ref={canvasRef} className={styles.sky} />
+    </div>
+  );
 }

@@ -28,9 +28,10 @@ import {
   rotX,
   rotY,
   rotate,
+  conjugate,
   type Quat,
 } from "@/lib/quaternion";
-import { WAIT_FOR_ENTER, armSound, setSound, sfx } from "@/lib/sound";
+import { WAIT_FOR_ENTER, armSound, sfx } from "@/lib/sound";
 import {
   DEFAULT_THEME,
   canSweep,
@@ -57,17 +58,16 @@ import {
   type ColourChange,
 } from "./colourChange";
 import { Dock, TopBar, TurnArrows } from "./Controls";
+import { Welcome } from "./Welcome";
 import { DieFace } from "./DieFace";
 import { CORNERS, EDGES, partTransforms } from "./geometry";
 import { Interior } from "./Interior";
-import { clamp } from "./motion";
+import { clamp, easeInOut } from "./motion";
 import {
   CLOSE_MS,
-  FLY_IN_AXIS,
-  FLY_IN_DISTANCE,
+  CRYSTAL,
   FLY_IN_LANDS_S,
   FLY_IN_MS,
-  FLY_IN_TURNS,
   HALF_DEPTH,
   LANDS_AT,
   OPEN_MS,
@@ -75,11 +75,10 @@ import {
   TILT_DEG,
   cameraFor,
   flyInPose,
+  startFlight,
   stepLean,
   turnBetween,
   turnPose,
-  waitingPose,
-  waitingTurns,
   type FlyIn,
   type Lean,
   type Turn,
@@ -92,7 +91,7 @@ import s from "./Die.module.css";
 export type { FaceSpec } from "./types";
 
 /** Before the page runs, waiting on the Enter screen, flying in, and ready. */
-type Phase = "pre" | "waiting" | "intro" | "ready";
+type Phase = "pre" | "waiting" | "intro" | "ready" | "returning";
 
 interface Drag {
   id: number;
@@ -115,14 +114,7 @@ interface Opening {
 /** The die's layout width in pixels, unaffected by any 3D transform. */
 const layoutWidth = (el: HTMLElement) => Number.parseFloat(getComputedStyle(el).width) || el.offsetWidth;
 
-export function Die({
-  faces,
-  welcome,
-}: {
-  faces: FaceSpec[];
-  /** Shown on the Enter screen while the die waits far away (WAIT_FOR_ENTER in sound.ts). */
-  welcome?: { title: string; subtitle: string };
-}) {
+export function Die({ faces }: { faces: FaceSpec[] }) {
   const byNumber = useMemo(
     () => Object.fromEntries(faces.map((f) => [f.n, f])) as Record<FaceNumber, FaceSpec>,
     [faces],
@@ -143,13 +135,11 @@ export function Die({
   const [arrival, setArrival] = useState<{ n: FaceNumber; how: Arrival } | null>(null);
   /** The colour just picked, shown as selected before the die bursts into it. */
   const [picked, setPicked] = useState<ThemeId | null>(null);
-  /** The Enter screen: up until the visitor enters, fading as the die flies in, then gone. */
-  const [gate, setGate] = useState<"open" | "leaving" | "gone">(welcome && WAIT_FOR_ENTER ? "open" : "gone");
   /** Faces that have already turned to you during this visit. */
   const seen = useRef(new Set<FaceNumber>());
 
+  const artRef = useRef<HTMLButtonElement>(null);
   const rigRef = useRef<HTMLDivElement>(null);
-  const cameraRef = useRef<HTMLDivElement>(null);
   const cubeRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const farWallRef = useRef<HTMLElement>(null);
@@ -179,10 +169,7 @@ export function Die({
   const activeRef = useRef<FaceNumber>(1);
   const turn = useRef<Turn | null>(null);
   const flyIn = useRef<FlyIn | null>(null);
-  /** When the die began waiting far away for the visitor to enter. */
-  const waiting = useRef<number | null>(null);
-  /** When the waiting tumble was last painted: it is slow, so 30 frames a second is plenty. */
-  const waitPainted = useRef(0);
+  const queuedFace = useRef<FaceNumber | null>(null);
   const change = useRef<ColourChange | null>(null);
   const drag = useRef<Drag | null>(null);
   const opening = useRef<Opening | null>(null);
@@ -204,14 +191,16 @@ export function Die({
     const l = lean.current;
     const leaning = l.x === 0 && l.y === 0 ? IDENTITY : multiply(rotY(l.y), rotX(l.x));
     const open = lidFace.current && lidDeg.current !== 0 ? { face: lidFace.current, deg: lidDeg.current } : null;
+    const shown = multiply(leaning, multiply(spin, q));
     paintDie(parts.current, {
-      shown: multiply(leaning, multiply(spin, q)),
+      shown,
       lift: z + dip.current,
       lid: open,
       size: size.current,
       strengths: strengths.current,
     });
-    view.current.q = multiply(leaning, q);
+    // Keep the sky aligned to its original crop in the crystal pose.
+    view.current.q = multiply(shown, conjugate(CRYSTAL));
     view.current.camDist = lens.current + HALF_DEPTH - z / size.current - forward.current;
     view.current.lens = lens.current;
     view.current.size = size.current;
@@ -226,15 +215,16 @@ export function Die({
     forward.current = cam.ahead;
     view.current.warp = cam.warp;
     const rig = rigRef.current;
-    const camera = cameraRef.current;
-    if (!rig || !camera) return;
+    if (!rig) return;
     if (p <= 0) {
       rig.style.perspective = "";
-      camera.style.transform = "";
+      rig.style.removeProperty("--camera-z");
+      rig.style.removeProperty("--aperture");
       return;
     }
     rig.style.perspective = `${(cam.lens * size.current).toFixed(2)}px`;
-    camera.style.transform = `translateZ(${((cam.ahead - HALF_DEPTH) * size.current).toFixed(2)}px)`;
+    rig.style.setProperty("--camera-z", `${((cam.ahead - HALF_DEPTH) * size.current).toFixed(2)}px`);
+    rig.style.setProperty("--aperture", `${cam.aperture * 50}%`);
   }, []);
 
   /** Each theme sets how glossy the die is and how strong its rim light is. */
@@ -267,6 +257,25 @@ export function Die({
     [readStrengths],
   );
 
+  const measureFlight = useCallback((to: Quat) => {
+    const art = artRef.current;
+    const scene = sceneRef.current;
+    if (!art || !scene) return null;
+    return startFlight(art.getBoundingClientRect(), scene.getBoundingClientRect(), size.current, to);
+  }, []);
+
+  const placeFlight = useCallback((flight: FlyIn, t: number) => {
+    const pose = flyInPose(flight, t);
+    const rig = rigRef.current;
+    if (rig) {
+      rig.style.transform = t < 1 ? `translate(${pose.x}px, ${pose.y}px) scale(${pose.scale})` : "";
+      rig.style.setProperty("--glass", String(pose.glass));
+      rig.style.setProperty("--compact", String(pose.pips));
+      rig.style.setProperty("--reveal", String(pose.text));
+    }
+    return pose.q;
+  }, []);
+
   /** Run the frame loop until every running animation has settled. */
   const kick = useCallback(() => {
     if (raf.current) return;
@@ -274,7 +283,6 @@ export function Die({
       let q = shownQ.current;
       let z = 0;
       let spin: Quat = IDENTITY;
-      let warp: number | null = null;
 
       const m = turn.current;
       if (m) {
@@ -287,20 +295,14 @@ export function Die({
         if (t >= 1) turn.current = null;
       }
 
-      if (waiting.current !== null) {
-        ({ z, spin, warp } = waitingPose(now - waiting.current, size.current));
-      }
-
       const i = flyIn.current;
       if (i) {
-        const t = clamp((now - i.start) / i.duration, 0, 1);
-        const pose = flyInPose(i, t);
-        z += pose.z;
-        spin = pose.spin;
-        warp = pose.warp;
+        const t = reducedRef.current ? 1 : clamp((now - i.start) / FLY_IN_MS, 0, 1);
+        q = placeFlight(i, i.returning ? 1 - t : t);
+        if (i.returning) z = i.returning.z * (1 - easeInOut(t));
         if (t >= 1) {
           flyIn.current = null;
-          setPhase("ready");
+          setPhase(i.returning ? "waiting" : "ready");
         }
       }
 
@@ -357,25 +359,13 @@ export function Die({
       l.lastFrame = now;
       const leaning = stepLean(l, now, dt, themeFading());
 
-      // After a fly-in that was cut short, let the stars ease back to normal.
-      if (warp === null && !flyIn.current && view.current.warp < 1) {
-        warp = Math.min(1, view.current.warp + dt / 700);
-      }
-
       shownQ.current = q;
       shownZ.current = z;
       shownSpin.current = spin;
-      if (warp !== null) view.current.warp = warp;
-      // The waiting tumble is slow: every other frame is plenty, and halves the work.
-      const onlyWaiting = waiting.current !== null && !turn.current && !flyIn.current && !change.current && !opening.current;
-      if (!onlyWaiting || now - waitPainted.current >= 30) {
-        waitPainted.current = now;
-        paint(q, z, spin);
-      }
+      paint(q, z, spin);
 
-      const warping = view.current.warp < 1;
-      const moving = turn.current || flyIn.current || waiting.current !== null || change.current || opening.current;
-      if (moving || leaning || warping) {
+      const moving = turn.current || flyIn.current || change.current || opening.current;
+      if (moving || leaning) {
         raf.current = requestAnimationFrame(loop);
       } else {
         raf.current = 0;
@@ -383,7 +373,7 @@ export function Die({
       }
     };
     raf.current = requestAnimationFrame(loop);
-  }, [applyOpenness, burstInto, paint]);
+  }, [applyOpenness, burstInto, paint, placeFlight]);
 
   /** Pick a colour theme: the die spins up and bursts into it (colourChange.ts). */
   const pickTheme = useCallback(
@@ -436,13 +426,11 @@ export function Die({
   /** Turn the die so `target` faces the viewer. */
   const goTo = useCallback(
     (target: FaceNumber, { settle = false }: { settle?: boolean } = {}) => {
-      if (lidFace.current || waiting.current !== null) return;
+      if (lidFace.current) return;
       if (flyIn.current) {
-        // Take over from the fly-in exactly where the die is now.
-        shownQ.current = multiply(shownSpin.current, shownQ.current);
-        shownSpin.current = IDENTITY;
-        flyIn.current = null;
-        setPhase("ready");
+        // Finish gathering the pips before responding to a navigation key.
+        queuedFace.current = target;
+        return;
       }
       const to = restingOrientation(target);
       activeRef.current = target;
@@ -459,11 +447,7 @@ export function Die({
       if (!settle) setMoved(true);
 
       const slug = byNumber[target]?.slug;
-      const url =
-        target === 1 || !slug
-          ? window.location.pathname + window.location.search
-          : `#${slug}`;
-      window.history.replaceState(null, "", url);
+      if (slug) window.history.replaceState(null, "", `#${slug}`);
 
       if (reducedRef.current) {
         turn.current = null;
@@ -483,51 +467,64 @@ export function Die({
     [byNumber, kick, paint],
   );
 
-  /** Fly in from deep space, from a tumble `turns` in, onto the face toward you. */
-  const flyInNow = useCallback(
-    (turns: number) => {
-      view.current.warp = 0;
-      flyIn.current = {
-        start: performance.now(),
-        duration: FLY_IN_MS,
-        distance: size.current * FLY_IN_DISTANCE,
-        axis: FLY_IN_AXIS,
-        turns,
-      };
-      setPhase("intro");
-      sfx.enter(FLY_IN_LANDS_S);
-      seen.current.add(activeRef.current);
-      setArrival({ n: activeRef.current, how: "intro" });
-      kick();
-    },
-    [kick],
-  );
+  function showWelcome() {
+    if (!WAIT_FOR_ENTER) return goTo(1);
+    if (change.current) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    delete document.documentElement.dataset.enter;
+    turn.current = null;
+    drag.current = null;
+    Object.assign(lean.current, { tx: 0, ty: 0 });
+    setArrival(null);
+    setPhase("returning");
+  }
 
-  /** Leave the Enter screen: the die flies in from where it was tumbling. */
-  const enter = useCallback(
-    (withSound: boolean) => {
-      const since = waiting.current;
-      if (since === null) return;
-      if (!withSound) setSound(false);
-      waiting.current = null;
-      setGate("leaving");
-      flyInNow(waitingTurns(performance.now() - since));
-    },
-    [flyInNow],
-  );
-
-  // The Enter screen fades out as the die flies in, then goes.
+  // Mount the welcome layout before measuring where the die should return.
   useEffect(() => {
-    if (gate !== "leaving") return;
-    const id = window.setTimeout(() => setGate("gone"), 700);
-    return () => window.clearTimeout(id);
-  }, [gate]);
+    if (phase === "returning") {
+      const flight = measureFlight(shownQ.current);
+      if (flight) {
+        flyIn.current = { ...flight, returning: { z: shownZ.current } };
+        kick();
+      }
+    } else if (phase === "ready" && queuedFace.current !== null) {
+      const next = queuedFace.current;
+      queuedFace.current = null;
+      if (activeRef.current !== next) goTo(next);
+    }
+  }, [phase, measureFlight, kick, goTo]);
+
+  const enter = useCallback(
+    (target: FaceNumber) => {
+      if (phase !== "waiting") return;
+      activeRef.current = target;
+      setActive(target);
+      shownQ.current = restingOrientation(target);
+      window.history.replaceState(null, "", `#${byNumber[target].slug}`);
+      const flight = measureFlight(shownQ.current);
+      if (reducedRef.current || !flight) {
+        if (flight) placeFlight(flight, 1);
+        setPhase("ready");
+        paint(shownQ.current, 0);
+      } else {
+        flyIn.current = flight;
+        shownQ.current = placeFlight(flight, 0);
+        paint(shownQ.current, 0);
+        setPhase("intro");
+        sfx.enter(FLY_IN_LANDS_S);
+        seen.current.add(target);
+        setArrival({ n: target, how: "intro" });
+        kick();
+      }
+    },
+    [byNumber, phase, kick, paint, placeFlight, measureFlight],
+  );
 
   /* ---------- opening a face and stepping inside ---------- */
 
   const openFace = useCallback(
     (n: FaceNumber) => {
-      if (waiting.current !== null || flyIn.current || turn.current || change.current || n !== activeRef.current) return;
+      if (flyIn.current || turn.current || change.current || n !== activeRef.current) return;
       if (lidFace.current && lidFace.current !== n) return;
       if (!opener.current) {
         opener.current =
@@ -581,7 +578,31 @@ export function Die({
     if (el?.isConnected) el.focus({ preventScroll: true });
   }, [inside]);
 
-  // Measure the die, then fly it in from deep space.
+  // The welcome button reserves space for the real die. Keep the die over
+  // that button after a resize, font load or scroll on a very short display.
+  useEffect(() => {
+    const art = artRef.current;
+    const scene = sceneRef.current;
+    if (!art || !scene || phase !== "waiting") return;
+    const align = () => {
+      if (flyIn.current) return;
+      const flight = measureFlight(CRYSTAL);
+      if (!flight) return;
+      shownQ.current = placeFlight(flight, 0);
+      paint(shownQ.current, 0);
+    };
+    const ro = new ResizeObserver(align);
+    ro.observe(art);
+    ro.observe(scene);
+    document.addEventListener("scroll", align, true);
+    align();
+    return () => {
+      ro.disconnect();
+      document.removeEventListener("scroll", align, true);
+    };
+  }, [phase, measureFlight, placeFlight, paint]);
+
+  // Measure the die and honour a direct link before showing the welcome page.
   useEffect(() => {
     const cube = cubeRef.current;
     if (!cube) return;
@@ -596,7 +617,7 @@ export function Die({
       measure();
       // The camera is placed in pixels, so re-place it if you are inside.
       if (openness.current > 0) applyOpenness(openness.current);
-      paint(shownQ.current, shownZ.current);
+      paint(shownQ.current, shownZ.current, shownSpin.current);
     });
     ro.observe(cube);
 
@@ -610,22 +631,15 @@ export function Die({
       const q0 = restingOrientation(fromHash);
       shownQ.current = q0;
 
-      const wait = WAIT_FOR_ENTER && !!welcome && !reducedRef.current && document.documentElement.dataset.enter !== "skip";
-      if (!wait) setGate("gone");
-      if (reducedRef.current) {
-        paint(q0, 0);
-        setPhase("ready");
-        return;
-      }
-      if (wait) {
-        // Far away in deep space, tumbling slowly, until the visitor enters.
-        view.current.warp = 0;
-        waiting.current = performance.now();
+      if (WAIT_FOR_ENTER && !window.location.hash) {
+        const flight = measureFlight(CRYSTAL);
+        if (flight) paint(placeFlight(flight, 0), 0);
+        shownQ.current = CRYSTAL;
         setPhase("waiting");
-        kick();
         return;
       }
-      flyInNow(FLY_IN_TURNS);
+      paint(q0, 0);
+      setPhase("ready");
     });
 
     return () => {
@@ -634,7 +648,7 @@ export function Die({
       raf.current = 0;
       ro.disconnect();
     };
-  }, [faces, welcome, kick, paint, applyOpenness, flyInNow]);
+  }, [faces, paint, applyOpenness, measureFlight, placeFlight]);
 
   useEffect(() => {
     reducedRef.current = reduced;
@@ -652,13 +666,15 @@ export function Die({
   /* ---------- keyboard ---------- */
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (phase === "pre" || e.defaultPrevented) return;
+    if (phase === "pre" || phase === "returning" || e.defaultPrevented) return;
     if (phase === "waiting") {
-      // Any key enters, except moving between the Enter screen's own buttons.
-      const own = e.target instanceof Element && e.target.closest("button");
-      if (own || e.altKey || e.ctrlKey || e.metaKey || ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-      e.preventDefault();
-      enter(true);
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const digit = Number(e.key);
+      const control = e.target instanceof Element && e.target.closest("button,a");
+      if ((!control && (e.key === "Enter" || e.key === " ")) || (digit >= 1 && digit <= 6)) {
+        e.preventDefault();
+        enter((digit || 1) as FaceNumber);
+      }
       return;
     }
     if (inside) {
@@ -693,9 +709,10 @@ export function Die({
 
   // In-page links like href="#skills" turn the die.
   const onHash = useEffectEvent(() => {
-    if (phase !== "ready" || inside) return;
+    if (inside) return;
     const face = faces.find((f) => `#${f.slug}` === window.location.hash)?.n;
-    if (face && face !== activeRef.current) goTo(face);
+    if (phase === "waiting" && face) enter(face);
+    else if (phase === "ready" && face && face !== activeRef.current) goTo(face);
   });
 
   useEffect(() => {
@@ -830,7 +847,7 @@ export function Die({
     [faces],
   );
   const ready = phase === "ready";
-  const outsideUi = phase !== "pre" && phase !== "waiting" && inside === null;
+  const outsideUi = ready && inside === null;
   const insideSpec = inside ? byNumber[inside] : null;
   const roomFace = inside ?? active;
 
@@ -839,21 +856,20 @@ export function Die({
       className={s.root}
       data-phase={phase}
       data-inside={inside ? "" : undefined}
-      data-gate={gate === "open" ? "" : undefined}
+      data-gate={WAIT_FOR_ENTER && !ready && phase !== "intro" ? "" : undefined}
       onPointerMove={onRootPointerMove}
       onPointerLeave={onRootPointerLeave}
-      onClick={(e) => {
-        // On the Enter screen, a click or tap anywhere enters with sound.
-        if (phase === "waiting" && !(e.target instanceof Element && e.target.closest("[data-quiet]"))) enter(true);
-      }}
     >
       <Starfield view={view} reducedMotion={reduced} theme={theme} />
 
+      {WAIT_FOR_ENTER && !ready && (
+        <Welcome artRef={artRef} inert={phase === "intro" || phase === "returning"} onEnter={enter} />
+      )}
+
       <TopBar
-        active={active}
         theme={picked ?? theme}
         interactive={outsideUi}
-        onHome={() => goTo(1)}
+        onHome={showWelcome}
         onPickTheme={pickTheme}
       />
 
@@ -861,6 +877,7 @@ export function Die({
       <div ref={ringRef} className={s.sweep} aria-hidden="true" />
 
       <div
+        data-scene=""
         ref={sceneRef}
         className={s.scene}
         onPointerDown={onPointerDown}
@@ -878,7 +895,17 @@ export function Die({
         }}
       >
         <div className={s.rig} ref={rigRef}>
-          <div className={s.camera} ref={cameraRef}>
+          <div className={s.roomWindow}>
+            <Interior
+              faces={faces}
+              inside={inside}
+              roomFace={roomFace}
+              wallRef={farWallRef}
+              reducedMotion={reduced}
+              onStepOut={stepOut}
+            />
+          </div>
+          <div className={s.camera}>
             <div className={s.cube} ref={cubeRef} data-cube="">
               {/* The rounded edges and corners that make the die one solid object. */}
               {EDGES.map((edge, i) => (
@@ -914,7 +941,7 @@ export function Die({
                 <DieFace
                   key={f.n}
                   face={f}
-                  usable={f.n === active && inside === null && phase !== "waiting"}
+                  usable={f.n === active && (outsideUi || phase === "pre")}
                   arrival={arrival?.n === f.n ? arrival.how : undefined}
                   register={registerFace}
                   onOpen={openFace}
@@ -932,14 +959,7 @@ export function Die({
                 aria-hidden="true"
               />
 
-              <Interior
-                faces={faces}
-                inside={inside}
-                roomFace={roomFace}
-                wallRef={farWallRef}
-                reducedMotion={reduced}
-                onStepOut={stepOut}
-              />
+              <div className={`${s.wall} ${s.wallRim}`} data-tone={PLACEMENT[roomFace].tone} hidden={!inside} aria-hidden="true" />
             </div>
           </div>
 
@@ -948,23 +968,6 @@ export function Die({
 
           <TurnArrows active={active} labels={labels} interactive={outsideUi} onTurn={goTo} />
         </div>
-
-        {welcome && gate !== "gone" && (
-          <div className={s.welcome} data-welcome={gate}>
-            <div className={s.welcomeTitle}>
-              <p className={s.welcomeName}>{welcome.title}</p>
-              <p className={s.welcomeRole}>{welcome.subtitle}</p>
-            </div>
-            <div className={s.welcomeActions}>
-              <button type="button" className={s.enter} onClick={() => enter(true)}>
-                Enter
-              </button>
-              <button type="button" className={s.enterQuiet} data-quiet="" onClick={() => enter(false)}>
-                Enter without sound
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       <Dock active={active} labels={labels} interactive={outsideUi} moved={moved} onGo={goTo} />

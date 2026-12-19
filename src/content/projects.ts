@@ -13,6 +13,8 @@ import signinDark from "./projects/invoisorai/signin-dark.webp";
 import signinLight from "./projects/invoisorai/signin-light.webp";
 import websiteDark from "./projects/invoisorai/website-dark.webp";
 import websiteLight from "./projects/invoisorai/website-light.webp";
+import slashIcon from "./projects/slashsolution/icon.png";
+import slashWebsite from "./projects/slashsolution/website.webp";
 import timeisHome from "./projects/timeis/home.webp";
 import timeisIcon from "./projects/timeis/icon.webp";
 import timeisLocked from "./projects/timeis/locked.webp";
@@ -48,9 +50,9 @@ export interface Project {
   /** One line under the name. */
   tagline: string;
   /** Your part in it. */
-  role: string;
+  role?: string;
   /** Where it stands today. */
-  status: string;
+  status?: string;
   /** Buttons inside the die, each opening in a new tab. */
   links: { label: string; href: string }[];
   /** Phone screenshots. The first three are on the face; all of them are inside. */
@@ -59,9 +61,9 @@ export interface Project {
   website?: Screenshot;
   /** What it is, in a short paragraph. */
   about: string;
-  built: string[];
+  built?: string[];
   features: string[];
-  stack: string[];
+  stack?: string[];
 }
 
 export const projects: Project[] = [
@@ -145,6 +147,30 @@ export const projects: Project[] = [
       "Google Document AI",
       "RevenueCat",
       "Next.js",
+    ],
+  },
+  {
+    name: "Slash Solution",
+    url: "https://slashsolution.com",
+    icon: { light: slashIcon, dark: slashIcon },
+    tagline: "An interactive website for a custom software studio.",
+    links: [
+      { label: "Website", href: "https://slashsolution.com" },
+      { label: "Try the demo", href: "https://slashsolution.com/#work" },
+    ],
+    screens: [],
+    website: {
+      light: slashWebsite,
+      dark: slashWebsite,
+      caption: "Slash Solution · slashsolution.com",
+      alt: "Slash Solution homepage with a samurai framed by an ink landscape and a red sun.",
+    },
+    about:
+      "Follow a bakery order from the kitchen to the delivery van. In the demo, moving an order out for delivery adds it to the driver’s route, so nobody has to type it twice.",
+    features: [
+      "A scroll-driven introduction with optional sound and reduced motion",
+      "A working order desk with sample orders and a live delivery list",
+      "Case studies for InvoisorAI and time is",
     ],
   },
   {

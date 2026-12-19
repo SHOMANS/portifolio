@@ -79,7 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="me" href={person.links.linkedin} />
         <link rel="me" href={person.links.github} />
         <noscript>
-          <style>{"[data-cube]{visibility:visible!important}[data-part],[data-welcome]{display:none}"}</style>
+          <style>{"[data-scene],[data-cube]{visibility:visible!important}[data-part],[data-welcome]{display:none}"}</style>
         </noscript>
       </head>
       <body>{children}</body>

@@ -16,11 +16,11 @@
 }
 
 .name {
-  font-size: 3.6em;
+  font-size: 3.35em;
   line-height: 0.88;
-  font-weight: 760;
-  font-variation-settings: "wdth" 75;
-  letter-spacing: -0.012em;
+  font-weight: 695;
+  font-variation-settings: "wdth" 95;
+  letter-spacing: -0.047em;
   margin-bottom: 0.12em;
 }
 
@@ -33,7 +33,7 @@
 .lede {
   font-size: 1.2em;
   line-height: 1.32;
-  
+
   max-width: 30ch;
 }
 
@@ -61,7 +61,7 @@
 .company {
   font-size: 1.32em;
   font-weight: 680;
-  font-variation-settings: "wdth" 85;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
@@ -175,6 +175,7 @@
 }
 
 .bigLinks {
+  container-type: inline-size;
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -188,9 +189,9 @@
 }
 
 .bigLinks a {
-  font-size: 1.45em;
+  font-size: clamp(14px, 6cqi, 1.45em);
   font-weight: 640;
-  font-variation-settings: "wdth" 85;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--signal);
@@ -313,7 +314,7 @@
   }
 
   .name {
-    font-size: 3.1em;
+    font-size: 2.85em;
   }
 
   .lede {
@@ -390,5 +391,21 @@
 
   .education {
     gap: 0.2em;
+  }
+}
+
+@container face (max-width: 330px) {
+  .intro { gap: 0.55em; }
+  .name { font-size: 2.4em; }
+  .intro .lede { font-size: 1em; }
+  .roles .company { font-size: 1.12em; }
+  .roles .roleTop { gap: 0.4em; }
+  .contact .education .muted { display: none; }
+}
+
+@media (max-width: 500px), (max-height: 500px) {
+  .detailRoles .roleTop {
+    flex-direction: column;
+    gap: 0.3em;
   }
 }

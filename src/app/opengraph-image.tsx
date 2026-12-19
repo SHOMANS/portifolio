@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { person } from "@/content/profile";
-import { BRAND, isometricDieSvg, starField } from "@/lib/brand";
+import { BRAND, logoSource, starField } from "@/lib/brand";
 
 export const alt = `${person.name}, ${person.role.toLowerCase()} in London`;
 export const size = { width: 1200, height: 630 };
@@ -18,6 +18,8 @@ const [bold, medium] = await Promise.all([
 
 /** The card shown when the site is shared on LinkedIn, Slack, WhatsApp, X and so on. */
 export default async function OpenGraphImage() {
+  const logo = await logoSource("shomans");
+  const crystal = await readFile(join(process.cwd(), "src/assets/crystal-share.png"));
   const stars = starField(90, size.width, size.height);
 
   return new ImageResponse(
@@ -57,10 +59,11 @@ export default async function OpenGraphImage() {
             width: 420,
             height: 420,
             borderRadius: 420,
-            background: "radial-gradient(circle, rgba(127,255,212,0.16) 0%, rgba(127,255,212,0) 65%)",
+            background: "radial-gradient(circle, rgba(103,133,255,0.16) 0%, rgba(103,133,255,0) 65%)",
           }}
         />
-        <img src={isometricDieSvg()} width={380} height={380} alt="" style={{ position: "absolute", left: 780, top: 125 }} />
+        <img src={logo} width={165} height={40} alt="Shomans" style={{ position: "absolute", left: 84, top: 50 }} />
+        <img src={`data:image/png;base64,${crystal.toString("base64")}`} width={380} height={380} alt="" style={{ position: "absolute", left: 780, top: 125 }} />
 
         <div
           style={{

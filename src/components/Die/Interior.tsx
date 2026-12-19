@@ -20,7 +20,7 @@ interface InteriorProps {
 }
 
 /**
- * The inside of the die: gridded walls, the face's pips on the floor, and
+ * The inside of the die: solid walls, the face's pips on the floor, and
  * its full story on the far wall. Always in the page, so search engines and
  * screen readers get the whole CV; shown only once you open a face.
  */
@@ -36,7 +36,10 @@ export const Interior = memo(function Interior({ faces, inside, roomFace, wallRe
     const body = bodies.current[inside];
     if (!body) return;
     const check = () => {
-      const more = body.scrollHeight - body.clientHeight - body.scrollTop > 12;
+      const range = body.scrollHeight - body.clientHeight;
+      const more = range - body.scrollTop > 12;
+      const progress = range > 0 ? Math.max(0, Math.min(1, body.scrollTop / range)) : 0;
+      body.parentElement?.style.setProperty("--read", String(progress));
       // Don't hide the arrow while it has focus: hand focus to the text it scrolled.
       if (!more && document.activeElement === moreRef.current) {
         body.focus({ preventScroll: true });
@@ -68,7 +71,6 @@ export const Interior = memo(function Interior({ faces, inside, roomFace, wallRe
       <div className={`${s.wall} ${s.wallFloor}`} aria-hidden="true">
         <Pips n={roomFace} className={s.floorPips} />
       </div>
-      <div className={`${s.wall} ${s.wallRim}`} aria-hidden="true" />
       <section
         ref={wallRef}
         className={`${s.wall} ${s.wallFar}`}
@@ -85,6 +87,9 @@ export const Interior = memo(function Interior({ faces, inside, roomFace, wallRe
                 <Conjure text={f.insideTitle ?? f.title ?? f.label} />
               </h2>
               <button type="button" className={s.close} onClick={onStepOut}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20 12H4m7-7-7 7 7 7" />
+                </svg>
                 Step out
               </button>
             </header>

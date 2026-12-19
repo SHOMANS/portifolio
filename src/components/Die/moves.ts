@@ -1,6 +1,6 @@
-import { IDENTITY, fromAxisAngle, multiply, slerp, type Quat, type Vec3 } from "@/lib/quaternion";
+import { fromAxisAngle, multiply, rotX, rotY, slerp, type Quat } from "@/lib/quaternion";
 import { BEVEL } from "./geometry";
-import { clamp, easeInOut, easeOutBack, easeOutCubic, spring } from "./motion";
+import { clamp, easeInOut, easeOutCubic, spring } from "./motion";
 
 /**
  * The die's moves, as pure functions of how far through they are (t, 0 to 1).
@@ -43,57 +43,58 @@ export function turnBetween(from: Quat, to: Quat, z0: number, size: number, angl
     to,
     z0,
     start: performance.now(),
-    duration: settle ? 420 + angle * 320 : 520 + angle * 330,
-    pull: settle ? 0 : size * 0.55 * Math.min(1, angle / (Math.PI / 2)),
+    duration: settle ? 290 + angle * 190 : 390 + angle * 215,
+    pull: settle ? 0 : size * 0.42 * Math.min(1, angle / (Math.PI / 2)),
     soft: settle,
     landed: false,
   };
 }
 
-/* ---------- flying in from deep space ---------- */
+/* ---------- between the welcome pose and a readable face ---------- */
 
 export interface FlyIn {
   start: number;
-  duration: number;
-  /** How far away it starts, in pixels. */
-  distance: number;
-  axis: Vec3;
-  /** How far it has tumbled when it starts, in radians. */
-  turns: number;
+  /** Offset of the crystal's centre from the rig, in screen pixels. */
+  dx: number;
+  dy: number;
+  scale: number;
+  to: Quat;
+  /** If returning home mid-turn, preserve the starting depth as well. */
+  returning?: { z: number };
 }
 
-export const FLY_IN_MS = 2600;
-export const FLY_IN_AXIS: Vec3 = [0.55, 1, 0.3];
-export const FLY_IN_TURNS = Math.PI * 5;
-/** How far away the die starts, in die sizes. */
-export const FLY_IN_DISTANCE = 18;
-/** When it lands, in seconds, for the knock. */
-export const FLY_IN_LANDS_S = 1.5;
-/** How fast it tumbles while it waits far away on the Enter screen, in radians per millisecond. */
-const WAIT_SPIN = 0.0006;
+export const FLY_IN_MS = 1400;
+export const FLY_IN_LANDS_S = FLY_IN_MS * 0.83 / 1000;
 
-/** How far it has tumbled after waiting `waited` ms: where the fly-in then starts from. */
-export function waitingTurns(waited: number) {
-  return FLY_IN_TURNS + ((waited * WAIT_SPIN) % (Math.PI * 2));
+// Show five at the front, one at the right, and three on top.
+// All three are live portfolio faces, even on the welcome page.
+export const CRYSTAL = multiply(fromAxisAngle([0, 0, 1], 0.11), multiply(rotX(-25), rotY(57)));
+
+/** Measure the untransformed scene centre, never the already moving rig. */
+export function startFlight(art: DOMRect, scene: DOMRect, size: number, to: Quat): FlyIn {
+  return {
+    start: performance.now(),
+    dx: art.left + art.width / 2 - scene.left - scene.width / 2,
+    dy: art.top + art.height / 2 - scene.top - scene.height / 2,
+    scale: art.width * 0.94 / (size * 1.34),
+    to,
+  };
 }
 
-/** Waiting far away for the visitor to enter: the fly-in's first moment, tumbling slowly. */
-export function waitingPose(waited: number, size: number) {
-  return { z: -size * FLY_IN_DISTANCE, spin: fromAxisAngle(FLY_IN_AXIS, waitingTurns(waited)), warp: 0 };
-}
-
-/** The tumble dies away as it closes in, then the die rocks once or twice as it lands. */
 export function flyInPose(i: FlyIn, t: number) {
-  if (t >= 1) return { z: 0, spin: IDENTITY, warp: 1 };
-  const e = easeOutCubic(t);
-  let spin = fromAxisAngle(i.axis, i.turns * (1 - e) ** 2);
-  const landing = clamp((t - 0.55) / 0.45, 0, 1);
-  if (landing > 0) {
-    const rock = 0.16 * Math.sin(landing * Math.PI * 2.5) * (1 - landing) ** 1.5;
-    spin = multiply(fromAxisAngle([1, 0, 0.3], rock), spin);
-  }
-  // The stars widen like a jump to light speed, then settle.
-  return { z: -i.distance * (1 - e), spin, warp: e };
+  const progress = (start: number, end: number) => easeInOut(clamp((t - start) / (end - start), 0, 1));
+  const travel = progress(0, 0.76);
+  const turn = spring(progress(0.04, 1) ** 0.58, 0.8);
+  const grow = 0.24 * travel + 0.76 * progress(0.3, 0.95);
+  return {
+    x: i.dx * (1 - travel),
+    y: i.dy * (1 - travel) - Math.sin(travel * Math.PI) * 0.09 * Math.abs(i.dx),
+    scale: i.scale + (1 - i.scale) * grow,
+    glass: 1 - progress(0.47, 0.94),
+    pips: progress(0.44, 0.86),
+    text: progress(0.64, 0.92),
+    q: slerp(CRYSTAL, i.to, turn),
+  };
 }
 
 /* ---------- opening a face and flying inside ---------- */
@@ -105,9 +106,9 @@ const INSIDE_LENS = 0.7;
 /** Half the die's depth, as a fraction of the face size: flat face plus rounded edge. */
 export const HALF_DEPTH = 0.5 + BEVEL;
 /** The lid swings forward on its bottom hinge, as in the first version of this site. */
-const LID_OPEN_DEG = -75;
-export const OPEN_MS = 1900;
-export const CLOSE_MS = 1500;
+const LID_OPEN_DEG = -96;
+export const OPEN_MS = 1230;
+export const CLOSE_MS = 930;
 
 /**
  * The lid and the camera for an openness between 0 (shut, outside) and 1
@@ -121,12 +122,15 @@ export const CLOSE_MS = 1500;
  * `lens` and `ahead` (how far the camera has moved in) are in die sizes.
  */
 export function cameraFor(p: number) {
-  if (p <= 0) return { lidDeg: 0, lens: OUTSIDE_LENS, ahead: 0, warp: 1 };
-  const lidDeg = LID_OPEN_DEG * easeOutBack(clamp(p / 0.35, 0, 1));
-  const u = easeInOut(clamp((p - 0.25) / 0.75, 0, 1));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const lidDeg = LID_OPEN_DEG * smooth(clamp(p / 0.43, 0, 1));
+  const u = smooth(clamp((p - 0.24) / 0.76, 0, 1));
   const lens = OUTSIDE_LENS ** (1 - u) * INSIDE_LENS ** u;
   const toFarWall = (OUTSIDE_LENS + HALF_DEPTH + 0.5) ** (1 - u) * INSIDE_LENS ** u;
-  return { lidDeg, lens, ahead: lens + HALF_DEPTH + 0.5 - toFarWall, warp: 1 + 0.9 * u };
+  // The square opening is one die size closer to the eye than the back wall.
+  // Once the eye crosses it, the aperture extends beyond the whole viewport.
+  const aperture = lens / Math.max(0.01, toFarWall - 1);
+  return { lidDeg, lens, ahead: lens + HALF_DEPTH + 0.5 - toFarWall, aperture, warp: 1 + 0.9 * u };
 }
 
 /* ---------- leaning toward the mouse ---------- */

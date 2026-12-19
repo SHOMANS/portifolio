@@ -14,7 +14,7 @@ import { FACE_NUMBERS, PLACEMENT, normalOf, type FaceNumber, type Tone } from "@
 import { conjugate, multiply, rotX, toCssMatrix, type Quat, type Vec3 } from "@/lib/quaternion";
 
 /** Edge radius as a fraction of the face size. Must match --bevel in Die.module.css. */
-export const BEVEL = 0.06;
+export const BEVEL = 0.035;
 
 export interface EdgePart {
   key: string;

@@ -12,6 +12,7 @@ import s from "./portfolio.module.css";
  * is never downloaded.
  */
 function ThemedImage({ image, alt, className }: { image: Themed; alt: string; className?: string }) {
+  if (image.light === image.dark) return <Image src={image.light} alt={alt} className={className} />;
   const cls = className ? `${className} ` : "";
   return (
     <>
@@ -45,7 +46,14 @@ export function PortfolioSummary() {
         ))}
       </ul>
       {others.length > 0 && (
-        <p className={f.muted}>Also inside: {others.map((p) => p.name).join(", ")}.</p>
+        <ul className={s.otherProjects}>
+          {others.map((project) => (
+            <li key={project.name}>
+              <ThemedImage image={project.icon} alt="" />
+              <ExternalLink className={f.companyLink} href={project.url}>{project.name}</ExternalLink>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -58,7 +66,7 @@ export function PortfolioDetail() {
       {projects.map((p) => (
         <article key={p.name} className={s.case}>
           <header className={s.head}>
-            <ThemedImage image={p.icon} alt={`${p.name} app icon`} className={s.icon} />
+            <ThemedImage image={p.icon} alt="" className={s.icon} />
             <div>
               <h3 className={s.name}>
                 <ExternalLink className={f.companyLink} href={p.url}>
@@ -69,9 +77,7 @@ export function PortfolioDetail() {
             </div>
           </header>
 
-          <p className={f.muted}>
-            {p.role}. {p.status}.
-          </p>
+          {p.role && <p className={f.muted}>{p.role}. {p.status}.</p>}
 
           <ul className={s.links}>
             {p.links.map((l) => (
@@ -83,35 +89,38 @@ export function PortfolioDetail() {
             ))}
           </ul>
 
-          {/* Focusable so the keyboard can scroll it sideways. */}
-          <div
-            className={s.gallery}
-            role="region"
-            aria-label={`${p.name} screenshots`}
-            tabIndex={0}
-          >
-            <ul>
-              {p.screens.map((shot) => (
-                <li key={shot.caption}>
-                  <figure className={s.shot}>
-                    <ThemedImage image={shot} alt={shot.alt} className={s.phone} />
-                    <figcaption>{shot.caption}</figcaption>
-                  </figure>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {p.screens.length > 0 && (
+            <div
+              className={s.gallery}
+              role="region"
+              aria-label={`${p.name} screenshots`}
+              tabIndex={0}
+            >
+              <ul>
+                {p.screens.map((shot) => (
+                  <li key={shot.caption}>
+                    <figure className={s.shot}>
+                      <ThemedImage image={shot} alt={shot.alt} className={s.phone} />
+                      <figcaption>{shot.caption}</figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <p className={s.about}>{p.about}</p>
 
-          <section>
-            <h4 className={f.subhead}>What I built</h4>
-            <ul className={f.points}>
-              {p.built.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          </section>
+          {p.built && (
+            <section>
+              <h4 className={f.subhead}>What I built</h4>
+              <ul className={f.points}>
+                {p.built.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section>
             <h4 className={f.subhead}>What it does</h4>
@@ -122,18 +131,22 @@ export function PortfolioDetail() {
             </ul>
           </section>
 
-          <section>
-            <h4 className={f.subhead}>Built with</h4>
-            <ul className={`${f.chips} ${s.stack}`}>
-              {p.stack.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-          </section>
+          {p.stack && (
+            <section>
+              <h4 className={f.subhead}>Built with</h4>
+              <ul className={`${f.chips} ${s.stack}`}>
+                {p.stack.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {p.website && (
             <figure className={s.site}>
-              <ThemedImage image={p.website} alt={p.website.alt} />
+              <a href={p.url} target="_blank" rel="noopener" aria-label={`Visit ${p.name} (opens in a new tab)`}>
+                <ThemedImage image={p.website} alt={p.website.alt} />
+              </a>
               <figcaption>{p.website.caption}</figcaption>
             </figure>
           )}

@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // Don't generate AGENTS.md (notes for AI coding tools) on `next dev`.
   agentRules: false,
+  // Keep the mobile social links clear in local previews.
+  devIndicators: false,
 };
 
 export default nextConfig;

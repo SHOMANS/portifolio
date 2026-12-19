@@ -9,32 +9,32 @@ export const THEMES = [
   {
     id: "teal",
     label: "Teal",
-    swatch: { face: "#0f5a68", pip: "#7fffd4" },
-    themeColor: "#000b11",
+    swatch: { face: "#07343d", pip: "#7bf5d3" },
+    themeColor: "#031317",
   },
   {
     id: "ember",
     label: "Ember",
-    swatch: { face: "#72202f", pip: "#ffc98a" },
-    themeColor: "#0b0305",
+    swatch: { face: "#431829", pip: "#ffd098" },
+    themeColor: "#14090f",
   },
   {
     id: "aurora",
     label: "Aurora",
-    swatch: { face: "#164c41", pip: "#ffb8dd" },
-    themeColor: "#02040f",
+    swatch: { face: "#30194e", pip: "#f4bfff" },
+    themeColor: "#10091f",
   },
   {
     id: "midnight",
     label: "Midnight",
-    swatch: { face: "#1b2756", pip: "#6ea8ff" },
-    themeColor: "#080b16",
+    swatch: { face: "#101e47", pip: "#afceff" },
+    themeColor: "#030516",
   },
   {
     id: "ivory",
     label: "Ivory",
-    swatch: { face: "#f8f5ee", pip: "#9c1b22" },
-    themeColor: "#c3c9d2",
+    swatch: { face: "#fffbf5", pip: "#803050" },
+    themeColor: "#dce2ef",
   },
 ] as const;
 

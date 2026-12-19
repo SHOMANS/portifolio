@@ -10,7 +10,7 @@ import {
   SkillsSummary,
 } from "@/components/faces/Faces";
 import { PortfolioDetail, PortfolioSummary } from "@/components/faces/Portfolio";
-import { experience, person, teaching } from "@/content/profile";
+import { experience, teaching } from "@/content/profile";
 import { profileJsonLd } from "@/lib/structuredData";
 
 /*
@@ -28,7 +28,7 @@ const faces: FaceSpec[] = [
     insideTitle: "About me",
     summary: <IntroSummary />,
     inside: <AboutInside />,
-    turnTo: { label: "See my work", face: 2 },
+    turnTo: { label: "See my work", face: 3 },
   },
   {
     n: 2,
@@ -80,10 +80,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: profileJsonLd() }}
       />
-      <Die
-        faces={faces}
-        welcome={{ title: person.name, subtitle: `${person.role}, ${person.location.split(",")[0]}` }}
-      />
+      <Die faces={faces} />
     </>
   );
 }

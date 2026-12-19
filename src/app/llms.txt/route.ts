@@ -28,9 +28,17 @@ const roles = (list: Role[]) =>
 const list = (items: string[]) => items.map((x) => `- ${x}`).join("\n");
 
 const portfolio = projects
-  .map(
-    (p) =>
-      `### [${p.name}](${p.url})\n${p.tagline} ${p.role}. ${p.status}.\n\n${p.about}\n\n${p.links.map((l) => `- ${l.label}: ${l.href}`).join("\n")}\n\nWhat I built:\n\n${list(p.built)}\n\nWhat it does:\n\n${list(p.features)}\n\nBuilt with: ${p.stack.join(", ")}.`,
+  .map((p) =>
+    [
+      `### [${p.name}](${p.url})`,
+      p.tagline,
+      p.role && `${p.role}. ${p.status}.`,
+      p.about,
+      list(p.links.map((l) => `${l.label} — ${l.href}`)),
+      p.built && `What I built\n\n${list(p.built)}`,
+      `What it does\n\n${list(p.features)}`,
+      p.stack && `Built with ${p.stack.join(", ")}.`,
+    ].filter(Boolean).join("\n\n"),
   )
   .join("\n\n");
 

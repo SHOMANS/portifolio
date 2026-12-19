@@ -1,11 +1,11 @@
 # Mohammed Shoman, portfolio
 
-A six-sided die floating in space. Each face is one part of the CV; turning the
-die moves the camera around it, and the stars turn with it.
+Each face of the die holds one part of the CV. The same die moves from the
+welcome page to the centre of the screen. Its pips gather into the corner
+of each face as the text appears.
 
-Built with Next.js 16 (App Router), React 19 and TypeScript. No UI libraries:
-the die is CSS 3D transforms driven by a small quaternion engine, and the sky is
-a canvas.
+The site uses Next.js 16 (App Router), React 19 and TypeScript. A quaternion
+engine rotates the CSS 3D die, the nebula and a canvas of stars together.
 
 ```bash
 npm install
@@ -24,9 +24,8 @@ opening in a new tab.
 
 The products on the Portfolio face live in
 [`src/content/projects.ts`](src/content/projects.ts), with their images in
-`src/content/projects/<name>/`. Each image comes in a light and a dark
-version: the light one shows under the Ivory colour theme, the dark one under
-the others. The first three phone screenshots go on the face; all of them, and
+`src/content/projects/<name>/`. Images with a light and dark version use the light version under Ivory.
+Website projects such as Slash Solution can use a single preview and no phone gallery. The first three phone screenshots go on the face; all of them, and
 the website screenshot, go inside. Keep images small WebP files (phone
 screenshots about 400px wide): with a static site there is no server to resize
 them.
@@ -45,6 +44,11 @@ Like a real die, opposite faces add up to 7:
 
 ## Moving around
 
+On the welcome page, select **Enter portfolio** or the crystal die to open
+the introduction. Choose **Get in touch** for contact details. Select the
+Shomans logo to fly back. A direct link such as `/#portfolio` skips the welcome
+page. Inside the portfolio, turn the die using any of these controls.
+
 - Arrow buttons around the die, or the arrow keys
 - Drag or swipe the die
 - Scroll: one gesture moves one face, in order
@@ -53,11 +57,10 @@ Like a real die, opposite faces add up to 7:
 
 ## Looking inside
 
-Click a face (or "Look inside") and it swings open on its bottom hinge, like
-the first version of this site. The camera then flies through the opening and
-the lens widens, so you end up standing inside the die: gridded walls around
-you, the face's pips on the floor, and that face's full story on the far wall.
-"Step out" or Escape flies back out and shuts the lid.
+Click a face or choose **Look inside**. The lid swings forward and the camera
+moves through the opening into a room with fixed walls and ceiling lights.
+Portrait screens reveal a taller back wall as the camera passes the rim. A line under the heading tracks reading progress as you scroll.
+Choose **Step out** or press Escape to fly back out and close the lid.
 
 The far wall lands exactly on the screen plane, so its text is drawn at true
 size and stays sharp. With reduced motion turned on, the fly-in is skipped and
@@ -69,17 +72,17 @@ Five palettes, each a set of CSS tokens in [`src/app/globals.css`](src/app/globa
 
 | Theme    | Faces (front/back, sides, top/bottom) | Accent      |
 | -------- | ------------------------------------- | ----------- |
-| Teal     | teal, slate, blue (the original)      | aquamarine  |
-| Ember    | garnet, plum, copper                  | amber       |
-| Aurora   | pine, violet, night blue              | aurora pink |
-| Midnight | indigo, violet, deep blue             | sky blue    |
-| Ivory    | ivory, bone, pearl (a light theme)    | die red     |
+| Teal     | lagoon, pacific, deep teal            | sea foam    |
+| Ember    | mulberry, plum, copper                | apricot       |
+| Aurora   | amethyst, violet, night blue          | lilac       |
+| Midnight | indigo, violet, deep blue             | ice blue    |
+| Ivory    | opal, lavender, pearl (light theme)   | garnet     |
 
 A theme can also set `--sky` to replace the background behind the stars;
-Midnight uses it for a violet glow from the top-right corner.
+Midnight layers a blue glow under the nebula.
 
 Each keeps text, accent and muted text at 4.5:1 or better on every face.
-Visitors pick one with the small dice in the top-right corner, and the choice is
+Visitors pick one with the circular swatches, and the choice is
 remembered. In [`src/lib/themes.ts`](src/lib/themes.ts), `DEFAULT_THEME` sets
 what first-time visitors see, and `SHOW_THEME_PICKER = false` removes the picker
 and locks the site to the default.
@@ -147,14 +150,11 @@ as you fly in; changing colour winds up, booms, and rings a chord that is
 different for each theme. The sounds are made in the browser with the Web
 Audio API (no audio files), in [`src/lib/sound.ts`](src/lib/sound.ts).
 
-Browsers only allow sound after the visitor's first click, tap or key press,
-so the die waits far off in space on an Enter screen (your name, "Enter" and
-"Enter without sound") and flies in, with its sound, once the visitor enters.
-A click, tap or key anywhere enters too. Visitors with sound off, or who ask
-for less motion, skip the screen. The speaker button in the top-right corner
-turns sound off and the choice is remembered. In `src/lib/sound.ts`,
-`SOUND_BY_DEFAULT` sets whether first-time visitors hear sound and
-`WAIT_FOR_ENTER = false` removes the Enter screen.
+The welcome page has a sound switch. The speaker button beside the theme
+picker controls the same setting. The browser remembers the choice for later
+visits. In `src/lib/sound.ts`, `SOUND_BY_DEFAULT` sets the initial preference
+and `WAIT_FOR_ENTER = false` skips the welcome page. Visitors who prefer
+reduced motion can use every section without the flight or rotation effects.
 
 ## How it is put together
 
@@ -177,7 +177,10 @@ turns sound off and the choice is remembered. In `src/lib/sound.ts`,
 | `src/components/Die/paint.ts` | Writes a pose to every face, edge and corner, with its lighting |
 | `src/components/Die/DieFace.tsx` | One face: its heading, summary and buttons under the light layers |
 | `src/components/Die/Interior.tsx` | The room inside, with the far wall and its "more below" arrow |
-| `src/components/Die/Controls.tsx` | The name, colour picker, arrows and dock around the die |
+| `src/components/Die/Welcome.tsx` | Welcome page, sound switch, social links and the initial position of the live die |
+| `public/shomans.svg`, `public/shomans-mark.svg` | Shomans wordmark and compact symbol used in the header, share card and icons |
+| `public/nebula.webp`, `src/assets/crystal-share.png` | Nebula texture for the rotating sky and glass, and crystal illustration for the share card |
+| `src/components/Die/Controls.tsx` | The home button, colour picker, arrows and dock around the die |
 | `src/components/Die/Conjure.tsx` | Splits headings into letters so they can conjure themselves out of a glow |
 | `src/components/Die/Starfield.tsx` | The sky: Milky Way, nebulae, stars and dust that streams past as the camera moves |
 | `src/components/Die/geometry.ts` | The rounded edges and corners that make the die solid, and the hinge of an open lid |

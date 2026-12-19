@@ -1,0 +1,368 @@
+.welcome {
+  --gutter: clamp(24px, 5vw, 100px);
+  --ease: cubic-bezier(0.2, 0.75, 0.18, 1);
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 4.5svh, 62px) var(--gutter);
+  color: #f6f8ff;
+  color-scheme: dark;
+  touch-action: pan-y;
+}
+
+:global(html[data-enter="skip"]) .welcome {
+  display: none;
+}
+
+.welcome :focus-visible {
+  outline-color: #adcbff;
+}
+
+.header,
+.footer,
+.sound,
+.contact,
+.enter,
+.location,
+.social {
+  display: flex;
+  align-items: center;
+}
+
+.logo {
+  width: 158px;
+  aspect-ratio: 350 / 84;
+  background: url("/shomans.svg") left center / contain no-repeat;
+}
+
+.header {
+  gap: 32px;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.sound {
+  margin-left: auto;
+  gap: 10px;
+  color: #e3e8ff;
+  min-height: 44px;
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  gap: 3px;
+}
+
+.wave i {
+  width: 2px;
+  height: 18px;
+  background: #acbfff;
+  border-radius: 4px;
+  transform: scaleY(0.35);
+}
+
+.wave i:nth-child(2) { transform: scaleY(0.7); animation-delay: -0.7s; }
+.wave i:nth-child(3) { transform: none; animation-delay: -0.35s; }
+.wave i:nth-child(4) { transform: scaleY(0.55); animation-delay: -0.1s; }
+.wave i:nth-child(5) { animation-delay: -0.6s; }
+.sound[aria-pressed="false"] i { transform: scaleY(0.16); }
+
+.contact,
+.enter {
+  border-radius: 99px;
+  gap: 14px;
+  transition: box-shadow 250ms, background-color 250ms, transform 250ms;
+}
+
+.contact {
+  padding: 0 20px;
+  min-height: 44px;
+  border: 1px solid #c9d6ff70;
+  background: #0e142977;
+}
+
+.contact svg {
+  width: 18px;
+  rotate: -45deg;
+}
+
+.contact:hover {
+  background: #343f6b99;
+}
+
+.hero {
+  flex: 1;
+  width: min(100%, 1530px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 55% 45%;
+  align-items: center;
+  padding: 3svh 0;
+}
+
+.copy {
+  padding-left: 6%;
+  z-index: 1;
+}
+
+.copy h1 {
+  width: fit-content;
+  font-size: min(7.95vw, 15svh, 136px);
+  font-weight: 690;
+  line-height: 0.93;
+  letter-spacing: -0.051em;
+  margin-left: -0.045em;
+  padding: 0 0.08em 0.07em 0;
+  background: linear-gradient(156deg, #fff 15%, #e9edff 62%, #9eafff);
+  background-clip: text;
+  color: transparent;
+}
+
+.copy p {
+  margin: clamp(16px, 3svh, 36px) 0 clamp(30px, 5svh, 60px);
+  font-size: clamp(19px, 2.05vw, 38px);
+  font-weight: 430;
+  letter-spacing: -0.025em;
+  color: #becaf0;
+}
+
+.enter {
+  padding: 0 26px 0 30px;
+  min-height: clamp(54px, 4.3vw, 68px);
+  font-size: clamp(17px, 1.3vw, 21px);
+  gap: 26px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: #0a1337;
+  background: linear-gradient(115deg, #fff, #d8e4ff 60%, #b6bfff);
+  box-shadow: inset 0 1px 2px white, 0 0 0 4px #7f93ff1f, 0 6px 38px #485fff45;
+}
+
+.enter svg {
+  width: 1.3em;
+  transition: transform 0.3s var(--ease);
+}
+
+.enter:hover {
+  box-shadow: inset 0 1px 2px white, 0 0 0 5px #7f93ff33, 0 6px 44px #485fff7a;
+}
+
+.enter:hover svg {
+  transform: translateX(5px);
+}
+
+.enter:active,
+.contact:active {
+  transform: scale(0.97);
+}
+
+.art {
+  position: relative;
+  justify-self: center;
+  width: min(80%, 56svh);
+  aspect-ratio: 1;
+  border-radius: 25%;
+  isolation: isolate;
+}
+
+.art::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(closest-side, #486aff08, #6646ff24 52%, transparent);
+  pointer-events: none;
+}
+
+.orbit {
+  position: absolute;
+  pointer-events: none;
+  inset: 12% -30%;
+  border-radius: 50%;
+  border: 1px solid #a4baff55;
+  rotate: -28deg;
+}
+
+.orbit:nth-child(2) {
+  inset: -16% 5%;
+  rotate: -43deg;
+  border-color: #a4baff40;
+}
+
+.orbit::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 4px #fff, 0 0 12px 3px #6eafff, 0 0 24px 6px #4273ff;
+  offset-path: ellipse(50% 50% at center);
+  offset-distance: 5%;
+}
+
+.orbit:nth-child(2)::after {
+  width: 5px;
+  height: 5px;
+  offset-distance: 68%;
+  --end: 168%;
+}
+
+.footer {
+  justify-content: space-between;
+  color: #bcc6e3;
+}
+
+.social {
+  gap: 12px;
+  margin-left: -10px;
+}
+
+.social a {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 44px;
+  border-radius: 12px;
+  transition: color 0.2s, transform 0.3s var(--ease);
+}
+
+.social svg {
+  width: 22px;
+}
+
+.social a:hover {
+  color: white;
+  transform: translateY(-3px);
+}
+
+.location {
+  gap: 8px;
+  font-size: 15px;
+}
+
+.location svg {
+  width: 18px;
+  color: #a8bdff;
+}
+
+@media (max-aspect-ratio: 9/10), (max-width: 660px) and (orientation: portrait) {
+  .welcome {
+    padding-block: clamp(16px, 3svh, 36px);
+  }
+  .header {
+    gap: 20px;
+    font-size: 13px;
+  }
+  .logo {
+    width: 30px;
+    aspect-ratio: 72 / 84;
+    background-image: url("/shomans-mark.svg");
+  }
+  .contact {
+    padding: 0 14px;
+    min-height: 38px;
+    gap: 6px;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 4svh;
+  }
+  .art {
+    grid-row: 1;
+    width: min(61vw, 33svh);
+  }
+  .copy {
+    text-align: center;
+    padding: 0;
+  }
+  .copy h1 {
+    margin-inline: auto;
+    padding-inline: 0.05em;
+    font-size: min(15.3vw, 9.5svh);
+  }
+  .copy p {
+    font-size: clamp(17px, 4.8vw, 26px);
+    margin: 1.5svh 0 3.5svh;
+  }
+  .enter {
+    margin-inline: auto;
+    min-height: 50px;
+    font-size: 16px;
+    padding-inline: 24px;
+    gap: 18px;
+  }
+  .social { gap: 0; }
+  .social svg { width: 19px; }
+  .location { font-size: 12px; gap: 4px; }
+  .location svg { width: 15px; }
+}
+
+@media (max-width: 370px) {
+  .welcome { --gutter: 16px; }
+  .header { gap: 10px; font-size: 12px; }
+  .sound { gap: 6px; }
+  .contact { padding-inline: 10px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .welcome { padding-block: 10px; }
+  .hero { padding-block: 8px; }
+  .header, .footer p { font-size: 13px; }
+  .copy h1 { font-size: min(8vw, 12svh); }
+  .copy p { margin: 10px 0 18px; font-size: 16px; }
+  .enter, .contact { font-size: 14px; min-height: 40px; padding-inline: 18px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sound[aria-pressed="true"] i {
+    animation-name: pulse;
+    animation-duration: 0.85s;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    animation-timing-function: ease-in-out;
+  }
+  .orbit::after { animation: revolve 24s linear infinite; }
+  .orbit:nth-child(2)::after { animation-duration: 32s; animation-direction: reverse; }
+  .copy { animation: arrive 800ms var(--ease) both; }
+  [data-phase="returning"] .welcome {
+    animation: depart 430ms 950ms ease-in-out reverse both;
+  }
+  .welcome[inert] {
+    pointer-events: none;
+    overflow: hidden;
+  }
+  [data-phase="intro"] .welcome :is(.header, .footer, .copy, .orbit) {
+    animation: depart 360ms ease-in-out forwards;
+  }
+  [data-phase="intro"] .welcome .art::before { animation: depart 460ms ease-in-out forwards; }
+}
+
+@keyframes pulse {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+@keyframes revolve {
+  to { offset-distance: var(--end, 105%); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes depart {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social a, .enter, .enter svg, .contact { transition: none; }
+}
+@media (forced-colors: active) {
+  .copy h1 { color: CanvasText; }
+  .enter { border: 1px solid ButtonText; }
+}

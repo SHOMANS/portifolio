@@ -14,31 +14,29 @@ import s from "./Controls.module.css";
  * inside it, when they fade away.
  */
 
-/** Your name (back to the intro), sound on or off, and the colour picker. The die animates a new colour. */
+/** Monogram (back to the welcome page), sound on or off, and the colour picker. The die animates a new colour. */
 export function TopBar({
-  active,
   theme,
   interactive,
   onHome,
   onPickTheme,
 }: {
-  active: FaceNumber;
   theme: ThemeId;
   interactive: boolean;
   onHome: () => void;
   onPickTheme: (id: ThemeId) => void;
 }) {
-  const atHome = active === 1;
   return (
     <header className={`${s.topbar} ${s.chrome}`}>
       <button
         type="button"
         className={s.wordmark}
         onClick={onHome}
-        inert={!interactive || atHome}
-        data-hidden={atHome ? "" : undefined}
+        inert={!interactive}
+        aria-label="Home"
+        title="Shomans home"
       >
-        Mohammed Shoman
+        <span className={s.logo} aria-hidden="true" />
       </button>
 
       <div className={s.tools} inert={!interactive}>

@@ -6,9 +6,6 @@ export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t +
 
 export const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
-/** Eases out with a small overshoot, so a swing goes slightly past and settles. */
-export const easeOutBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
-
 /**
  * A damped spring's step response: starts gently, rocks a little past the
  * target and settles, like a die tipping onto a face. Exactly 1 at t = 1.

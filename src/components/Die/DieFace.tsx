@@ -2,7 +2,7 @@
 
 import { memo, type CSSProperties } from "react";
 import { PLACEMENT, type FaceNumber } from "@/lib/die";
-import { Pips } from "../Pips";
+import { LAYOUT } from "../Pips";
 import { Conjure } from "./Conjure";
 import type { Arrival, FaceSpec } from "./types";
 import s from "./Die.module.css";
@@ -50,12 +50,15 @@ export const DieFace = memo(function DieFace({ face, usable, arrival, register, 
               <Conjure text={title} />
             </h2>
           )}
-          <Pips n={n} className={s.facePips} engraved />
+          <span className={s.facePips} aria-hidden="true" />
         </div>
         <div className={s.faceBody}>{face.summary}</div>
         <div className={s.actions}>
           <button type="button" className={s.more} data-open="" onClick={() => onOpen(n)}>
             Look inside
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 12h17m-7-7 7 7-7 7" />
+            </svg>
           </button>
           {turnTo && (
             <button
@@ -68,6 +71,11 @@ export const DieFace = memo(function DieFace({ face, usable, arrival, register, 
           )}
         </div>
       </div>
+      <span className={s.dots} aria-hidden="true">
+        {LAYOUT[n].map(([x, y]) => (
+          <span key={`${x}-${y}`} style={{ left: `${(x / 30) * 100}%`, top: `${(y / 30) * 100}%` }} />
+        ))}
+      </span>
       <span className={s.shade} aria-hidden="true" />
     </section>
   );

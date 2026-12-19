@@ -4,7 +4,7 @@ const A = 7.5;
 const B = 15;
 const C = 22.5;
 
-const LAYOUT: Record<FaceNumber, [number, number][]> = {
+export const LAYOUT: Record<FaceNumber, [number, number][]> = {
   1: [[B, B]],
   2: [[A, A], [C, C]],
   3: [[A, A], [B, B], [C, C]],

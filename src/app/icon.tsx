@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { DieFaceIcon } from "@/lib/brand";
+import { siteIcon } from "@/lib/brand";
 
 /** Favicon and the icons the web manifest points to. */
 const SIZES = [32, 48, 192, 512];
@@ -16,5 +16,5 @@ export function generateImageMetadata() {
 
 export default async function Icon({ id }: { id: Promise<string | number> }) {
   const size = Number(await id);
-  return new ImageResponse(<DieFaceIcon size={size} />, { width: size, height: size });
+  return new ImageResponse(await siteIcon(size), { width: size, height: size });
 }

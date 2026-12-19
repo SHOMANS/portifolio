@@ -60,6 +60,29 @@
   max-width: 40ch;
 }
 
+.otherProjects,
+.otherProjects li {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+}
+
+.otherProjects {
+  gap: 1.5em;
+  flex-wrap: wrap;
+  list-style: none;
+  font-size: 0.95em;
+}
+
+.otherProjects img {
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 23%;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+.site a { display: block; }
+
 /* Three phones standing side by side, as tall as the face allows. */
 .shelf {
   list-style: none;
@@ -67,7 +90,8 @@
   min-height: 0;
   display: flex;
   align-items: flex-end;
-  gap: 0.8em;
+  justify-content: center;
+  gap: 1.4em;
   /* Room for the phones' shadows, which the face would otherwise cut off. */
   padding: 0 0.4em 0.9em;
 }
@@ -75,6 +99,16 @@
 .shelf li {
   height: 100%;
   min-width: 0;
+}
+
+.shelf li:first-child { rotate: -5deg; }
+.shelf li:last-child { rotate: 5deg; }
+.shelf li:not(:nth-child(2)) {
+  transform: scale(0.93) translateY(3%);
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .shelf li { transition: transform 350ms, rotate 350ms; }
+  .shelf li:hover { transform: translateY(-2%); rotate: 0deg; }
 }
 
 .shelf .phone {

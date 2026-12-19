@@ -33,6 +33,24 @@ export function AboutInside() {
 /** "+44 7351 817127" → "tel:+447351817127" */
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
+function Education() {
+  return (
+    <>
+      <h3 className={s.subhead}>Education</h3>
+      <ul className={s.education}>
+        {education.map((e) => (
+          <li key={e.degree}>
+            <span className={s.degree}>{e.degree}</span>
+            <span className={s.muted}>
+              {e.school}, {e.dates}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function ContactInside() {
   const { email, phone, whatsapp, discord, linkedin, github } = person.links;
   const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, "");
@@ -73,6 +91,7 @@ export function ContactInside() {
           </a>
         </li>
       </ul>
+      <Education />
     </div>
   );
 }
@@ -225,17 +244,7 @@ export function ContactSummary() {
         </li>
       </ul>
 
-      <h3 className={s.subhead}>Education</h3>
-      <ul className={s.education}>
-        {education.map((e) => (
-          <li key={e.degree}>
-            <span className={s.degree}>{e.degree}</span>
-            <span className={s.muted}>
-              {e.school}, {e.dates}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Education />
 
       <h3 className={`${s.subhead} ${s.roomy}`}>Languages</h3>
       <p className={s.roomy}>

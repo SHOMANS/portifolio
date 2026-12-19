@@ -4,32 +4,34 @@
   /* Room above and below the die for the up and down arrows. */
   --band: 52px;
   /* Height of the dock and hint under the die (0 when the dock moves to the side). */
-  --dock-h: 111px;
+  --dock-h: 124px;
   /* Room on each side of the die for the left and right arrows (and the dock, when it is there). */
   --side: 130px;
   /* How much of the free height the die fills, leaving some space around it. */
   --fill: 0.9;
   /*
-   * The die is as big as the room the controls leave allows. 1.12 is the
+   * The die is as big as the room the controls leave allows. 1.07 is the
    * die's full outline relative to a face: the rounded edges add a bevel
-   * (0.06) on each side.
+   * (0.035) on each side.
    */
   --size: min(
-    calc((100svh - var(--dock-h) - 2 * var(--band)) / 1.12 * var(--fill)),
-    calc((100vw - 2 * var(--side)) / 1.12)
+    calc((100svh - var(--dock-h) - 2 * var(--band)) / 1.07 * var(--fill)),
+    calc((100vw - 2 * var(--side)) / 1.07)
   );
-  /* Edge radius of the die. 0.06 must match BEVEL in geometry.ts. */
-  --bevel: calc(var(--size) * 0.06);
+  /* Edge radius of the die. 0.035 must match BEVEL in geometry.ts. */
+  --bevel: calc(var(--size) * 0.035);
 
   position: relative;
   height: 100svh;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  overflow: hidden;
+  overflow: clip;
 }
 
+.universe,
+.skybox,
 .sky {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -84,127 +86,74 @@
   pointer-events: none;
 }
 
-/*
- * The Enter screen (WAIT_FOR_ENTER in sound.ts): your name above the die,
- * which waits far off in space, and the way in below it. The gap between
- * them leaves room for the tumbling die. Pages that skip it are marked
- * before they paint, so it never flashes up.
- */
-.welcome {
+/* A camera inside six softly feathered patches of the same nebula.
+   The 60vmax radius matches the star projection at rest. */
+.universe {
+  overflow: hidden;
+  view-transition-name: universe;
+}
+
+.skybox {
+  --radius: 60vmax;
+  perspective: var(--radius);
+  filter: var(--cloud-filter);
+  opacity: 0.52;
+}
+
+.nebula {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  display: grid;
-  grid-template-rows: 1fr max(calc(var(--size) * 0.34), 128px) 1fr;
-  justify-items: center;
-  padding: 0 20px;
-  text-align: center;
-  pointer-events: none;
-  transition: opacity 0.5s ease, transform 0.6s ease;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--radius));
 }
 
-:global(html[data-enter="skip"]) .welcome {
-  display: none;
-}
-
-.welcome[data-welcome="leaving"] {
-  opacity: 0;
-  transform: scale(1.06);
-}
-
-.welcomeTitle {
-  grid-row: 1;
-  align-self: end;
-}
-
-.welcomeName {
-  font-size: clamp(38px, 6.4vw, 76px);
-  font-weight: 760;
-  font-variation-settings: "wdth" 75;
-  line-height: 0.9;
-  letter-spacing: -0.012em;
-  color: var(--ink);
-}
-
-.welcomeRole {
-  margin-top: 0.7em;
-  font-size: clamp(14px, 1.5vw, 18px);
-  font-weight: 560;
-  color: var(--signal);
-}
-
-.welcomeActions {
-  grid-row: 3;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.enter,
-.enterQuiet {
-  pointer-events: auto;
-}
-
-.enter {
-  position: relative;
-  padding: 12px 38px;
-  border: 1px solid var(--signal);
-  border-radius: 99px;
-  color: var(--signal);
-  font-size: 17px;
-  font-weight: 650;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* Its glow, drawn once and faded in and out by the compositor (no repaints). */
-.enter::after {
-  content: "";
+.cloud {
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  box-shadow:
-    0 0 0 6px rgb(var(--signal-rgb) / 0.1),
-    0 0 30px 4px rgb(var(--signal-rgb) / 0.22);
-  opacity: 0;
-  pointer-events: none;
+  inset: 50% auto auto 50%;
+  width: 124vmax;
+  height: 124vmax;
+  margin: -62vmax;
+  backface-visibility: hidden;
+  background: url("/nebula.webp") 64% center / cover no-repeat;
+  mask-image: radial-gradient(ellipse closest-side, black 46%, transparent 100%);
 }
 
-.enter:hover {
-  background: var(--signal);
-  color: var(--on-signal);
+/* Match the welcome framing on the forward plane. */
+.cloud:first-child {
+  width: 100vw;
+  height: 100vh;
+  margin: -50vh -50vw;
+  background-position: 65% center;
+  mask-image: linear-gradient(to right, transparent, black 9% 91%, transparent),
+    linear-gradient(to bottom, transparent, black 12% 88%, transparent);
+  mask-composite: intersect;
 }
 
-.enterQuiet {
-  padding: 6px 8px;
-  color: var(--ink-dim);
-  font-size: 14px;
-  text-decoration: underline;
-  text-decoration-color: var(--hairline-strong);
-  text-underline-offset: 0.25em;
-  transition: color 0.2s ease;
-}
+.cloud:nth-child(2) { background-position: 84% center; }
+.cloud:nth-child(3) { background-position: 95% center; }
+.cloud:nth-child(4) { background-position: 78% center; }
+.cloud:nth-child(5) { background-position: 53% center; }
+.cloud:nth-child(6) { background-position: 88% center; }
 
-.enterQuiet:hover {
-  color: var(--signal);
+:global(html[data-theme="ivory"]) .skybox { opacity: 0.4; }
+:global(html:not([data-enter="skip"])) .root[data-gate] .skybox { opacity: 1; filter: none; }
+.root[data-gate] .scene { pointer-events: none; }
+:global(html:not([data-enter="skip"])) .root[data-gate] { background: #030516; }
+.root[data-gate] .sky { opacity: 0.56; }
+.root[data-gate]::after {
+  background: linear-gradient(to top, #030514bc, transparent 22% 80%, #03051488);
 }
-
+@media (max-aspect-ratio: 9/10) {
+  .cloud:first-child { background-position: 84% center; }
+  .root[data-gate]::after {
+    background: linear-gradient(to bottom, #030514a8, transparent 22% 32%, #030514cc 64%, #030514f2);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  /* The way in glows softly, like a light left on. */
-  .enter::after {
-    animation: beckon 2.8s ease-in-out infinite;
-  }
-}
-
-@keyframes beckon {
-  0%,
-  100% {
-    opacity: 0;
-  }
-
-  50% {
-    opacity: 1;
+  .sky, .skybox { transition: opacity 900ms ease, filter 900ms ease; }
+  .root { transition: background-color 950ms ease; }
+  .root:is([data-phase="intro"], [data-phase="returning"]) :is(.edge, .corner)::after {
+    transition: filter 850ms ease;
   }
 }
 
@@ -249,7 +198,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: translateZ(calc((var(--size) / 2 + var(--bevel)) * -1));
+  transform: translateZ(var(--camera-z, calc(var(--size) / -2 - var(--bevel))));
 }
 
 /* Only the faces take the pointer; the wrappers are just 3D space. */
@@ -273,6 +222,10 @@
 .face,
 .edge,
 .wallFar,
+.wallLeft,
+.wallRight,
+.wallTop,
+.wallFloor,
 .wallRim,
 .lidUnder {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
@@ -289,6 +242,8 @@
   border-radius: 2px;
   background:
     var(--grain),
+    radial-gradient(ellipse at top left, rgb(var(--signal-rgb) / 0.055), transparent 50%),
+    radial-gradient(ellipse at bottom right, rgb(var(--glow-rgb, var(--signal-rgb)) / 0.09), transparent 44%),
     linear-gradient(
       150deg,
       color-mix(in oklab, var(--tone), white var(--face-light)) 0%,
@@ -297,8 +252,8 @@
     );
   /* Darker toward the edges, where the surface starts to curve away. */
   box-shadow:
-    inset 0 0 calc(var(--size) * 0.06) rgb(0 0 0 / 0.18),
-    inset 0 0 0 1px rgb(var(--signal-rgb) / 0.12);
+    inset 0 0 calc(var(--size) * 0.065) rgb(var(--signal-rgb) / 0.09),
+    inset 0 0 0 1px rgb(var(--signal-rgb) / 0.42);
   container: face / inline-size;
   font-size: clamp(12.5px, calc(var(--size) * 0.0285), 22px);
   line-height: 1.4;
@@ -313,12 +268,14 @@
 
 .face[data-tone="x"],
 .interior[data-tone="x"],
+.wallRim[data-tone="x"],
 .lidUnder[data-tone="x"] {
   --tone: var(--face-x);
 }
 
 .face[data-tone="y"],
 .interior[data-tone="y"],
+.wallRim[data-tone="y"],
 .lidUnder[data-tone="y"] {
   --tone: var(--face-y);
 }
@@ -344,11 +301,11 @@
 }
 
 .rim {
-  background: var(--signal);
+  background: color-mix(in srgb, var(--signal) calc(100% - 65% * var(--glass, 0)), transparent);
 }
 
 .shade {
-  background: var(--shade-color);
+  background: color-mix(in srgb, var(--shade-color) calc(100% - 68% * var(--glass, 0)), transparent);
 }
 
 /*
@@ -371,7 +328,12 @@
   height: calc(var(--bevel) * 1.41421 + 1px);
   margin-left: calc(var(--size) / -2);
   margin-top: calc((var(--bevel) * 1.41421 + 1px) / -2);
+  box-shadow:
+    inset 0 1px 1px rgb(var(--signal-rgb) / 0.52),
+    inset 0 -1px 2px rgb(var(--signal-rgb) / 0.32);
   background:
+    linear-gradient(108deg, transparent 6%, rgb(255 255 255 / 0.19) 18%, transparent 30% 64%, rgb(var(--signal-rgb) / 0.25) 83%, transparent 96%),
+    linear-gradient(transparent, rgb(var(--signal-rgb) / 0.22) 17%, transparent 48%, rgb(var(--glow-rgb, var(--signal-rgb)) / 0.2) 88%, transparent),
     linear-gradient(
       rgb(255 255 255 / calc(var(--gloss-b, 0) * var(--gloss-strength))),
       rgb(255 255 255 / calc(var(--gloss-m, 0) * var(--gloss-strength) * 2.4)),
@@ -397,6 +359,7 @@
   transform-origin: 0 0;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
   background:
+    linear-gradient(125deg, transparent, rgb(var(--signal-rgb) / 0.42), transparent),
     linear-gradient(
       rgb(255 255 255 / calc(var(--gloss, 0) * var(--gloss-strength) * 2)),
       rgb(255 255 255 / calc(var(--gloss, 0) * var(--gloss-strength) * 2))
@@ -408,7 +371,95 @@
     color-mix(in oklab, color-mix(in oklab, var(--face-x), var(--face-y)), var(--face-z) 34%);
 }
 
+
+/* Glass on the actual six faces. The reading surface sits directly below it. */
+.face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--glass, 0);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 2.5% 24% at 1% 73%, #fff, #66f5ffb0 16%, transparent 86%),
+    radial-gradient(ellipse 27% 3% at 21% 98%, #dcfaff, #16b1ff9e 24%, transparent 91%),
+    radial-gradient(ellipse 19% 3% at 78% 1%, #fff, #689fffaa 25%, transparent 93%),
+    linear-gradient(129deg, #eefaff88, transparent 8% 21%, #bcdfff24 21.5%, transparent 36% 68%, #8caaff18 69%, transparent 86%),
+    radial-gradient(ellipse 105% 28% at 32% -5%, #b9faff, #497bff88 30%, transparent 85%),
+    radial-gradient(ellipse 27% 104% at 102% 50%, #6d62ff, #262de377 30%, transparent 76%),
+    radial-gradient(ellipse at 20% 100%, #216dff99, transparent 56%),
+    linear-gradient(145deg, #061e86a8, #000332ed 45%, #060356d4),
+    url("/nebula.webp") 85% 48% / 235% auto;
+  box-shadow:
+    inset 0 0 0 0.45cqi #d0f5ffbb,
+    inset 0 0 1.1cqi 0.5cqi #52d9ff,
+    inset 0 0 2.5cqi 1.6cqi #041047,
+    inset 0 0 4cqi 2.5cqi #204bffcc,
+    inset 0 0 10cqi 5cqi #142cff8a;
+}
+
+.face[data-tone="z"]::before { filter: hue-rotate(26deg); }
+.face[data-tone="y"]::before { filter: brightness(1.22); }
+.edge::after, .corner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.34 + 0.66 * var(--glass, 0));
+  filter: var(--cloud-filter);
+  background:
+    radial-gradient(ellipse 7% 70% at 24% 55%, white, #baf9ff99 25%, transparent 82%),
+    linear-gradient(100deg, #baf9ff, #1164ff88 8%, transparent 15%, #ffffffc7 24%, transparent 33% 62%, #859bffaa 78%, #ffffffcc 93%, #5177ff),
+    linear-gradient(#3944b0, #839bff 11%, #182de4 27%, #050e6c 58%, #729cff 84%, #d7f9ff 91%, #124ffd);
+}
+
+.root[data-gate] :is(.edge, .corner)::after { filter: none; }
+
+/* The same pips slide together into the small face badge as the die lands. */
+.dots {
+  --p: var(--compact, 1);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate(calc(var(--p) * (42% - 1.35em)), calc(var(--p) * (1.35em - 42.5%)))
+    scale(calc(1 - 0.938 * var(--p)));
+}
+
+.dots > span {
+  position: absolute;
+  width: 19%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+.dots > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--glass, 0);
+  background:
+    radial-gradient(ellipse 29% 17% at 36% 14%, #fff 20%, transparent),
+    radial-gradient(ellipse 28% 13% at 61% 87%, #fff, transparent),
+    radial-gradient(ellipse at 65% 68%, #fff, #ebf4ff 32%, #90a8ed 73%, #e8faff);
+  box-shadow:
+    inset 0 0 1.5cqi white, 0 0 0 0.42cqi #f4ffff,
+    0 0 0 0.92cqi #3046ba, 0.1cqi -0.35cqi 0.3cqi 1.2cqi #020637,
+    -0.4cqi 0.55cqi 0.5cqi 0.9cqi #6bdcff, 0 0 5cqi 0.4cqi #4574ff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .root:is([data-phase="waiting"], [data-phase="intro"], [data-phase="returning"]) .camera {
+    animation: drift 5s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { translate: 0 calc(-1.7% * var(--glass, 0)); }
+    to { translate: 0 calc(1.7% * var(--glass, 0)); }
+  }
+}
+
 .faceInner {
+  opacity: var(--reveal, 1);
   position: relative;
   height: 100%;
   display: flex;
@@ -424,11 +475,10 @@
 }
 
 .faceTitle {
-  font-size: 1.8em;
+  font-size: 2.12em;
   font-weight: 720;
-  font-variation-settings: "wdth" 78;
+  letter-spacing: -0.035em;
   line-height: 1;
-  letter-spacing: -0.005em;
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
 }
 
@@ -440,6 +490,7 @@
   padding: 0.3em;
   border-radius: 0.55em;
   color: var(--signal);
+  border: 1px solid rgb(var(--signal-rgb) / 0.25);
   /* A shallow well the pips sit in. */
   background: rgb(0 0 0 / 0.14);
   box-shadow:
@@ -454,19 +505,28 @@
 }
 
 .more {
-  align-self: flex-start;
-  padding: 0.55em 1.1em;
-  border: 1px solid var(--signal);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85em;
+  padding: 0.6em 1.15em;
   border-radius: 99px;
-  color: var(--signal);
-  font-weight: 600;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--signal), var(--ink) 55%), var(--signal));
+  color: var(--on-signal);
+  box-shadow: 0 0 0 3px rgb(var(--signal-rgb) / 0.12);
+  font-weight: 650;
+  transition: box-shadow 0.25s ease;
+}
+
+.more svg {
+  width: 1.1em;
+  transition: transform 0.25s ease;
 }
 
 .more:hover {
-  background: var(--signal);
-  color: var(--on-signal);
+  box-shadow: 0 0 0 5px rgb(var(--signal-rgb) / 0.2);
 }
+
+.more:hover svg { transform: translateX(0.2em); }
 
 .actions {
   display: flex;
@@ -495,6 +555,11 @@
     padding: 6.5% 7% 6%;
   }
 
+  .dots {
+    transform: translate(calc(var(--p) * (43% - 1.15em)), calc(var(--p) * (1.15em - 43.5%)))
+      scale(calc(1 - 0.932 * var(--p)));
+  }
+
   .faceTitle {
     font-size: 1.5em;
   }
@@ -517,6 +582,11 @@
     padding: 5.5% 6.5% 5%;
   }
 
+  .dots {
+    transform: translate(calc(var(--p) * (43.5% - 1.05em)), calc(var(--p) * (1.05em - 44.5%)))
+      scale(calc(1 - 0.932 * var(--p)));
+  }
+
   .faceTitle {
     font-size: 1.4em;
   }
@@ -536,7 +606,7 @@
 @media (min-aspect-ratio: 3/2) and (min-width: 1000px) and (min-height: 520px) {
   .root {
     --dock-h: 0px;
-    --side: 350px;
+    --side: 302px;
   }
 }
 
@@ -547,21 +617,35 @@
   touch-action: auto;
 }
 
-/*
- * The inside of the box, built around the die's resting position: you can
- * only open the face that is toward you, so these never need to rotate.
- * The room is a cube as big as a face: from the far wall (half a face behind
- * the centre) to the opening (half a face in front). The lid above that is
- * as thick as the rounded edge, and so are the walls (see lidHinge in Die.tsx).
- */
+/* Clip the view through the square opening, never the room itself. The lid
+   and rim sit in front of this separate projection with the same lens. */
+.roomWindow {
+  position: absolute;
+  inset: 0;
+  perspective: inherit;
+  pointer-events: none;
+  clip-path: inset(calc(50% - var(--aperture, 50%) - 1px));
+}
+
 .interior {
   --tone: var(--face-z);
-  --room-depth: var(--size);
-
+  --glow: var(--glow-rgb, var(--signal-rgb));
+  --extra: 0px;
+  --half-height: calc(var(--size) / 2 + var(--extra));
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  pointer-events: none;
+  transform: translateZ(var(--camera-z, calc(var(--size) / -2 - var(--bevel))));
+}
+
+/* The taller room behind the doorway has its final dimensions before the
+   lid moves. More of it comes into view as the camera passes the rim. */
+@media (orientation: portrait) {
+  .interior {
+    --extra: max(0px, 50svh - var(--size) / 2 - 64px);
+    top: calc(var(--dock-h) * 0.5 - var(--extra));
+    height: calc(2 * var(--half-height));
+  }
 }
 
 .wall {
@@ -570,62 +654,75 @@
   -webkit-backface-visibility: hidden;
 }
 
-/* Walls, ceiling and floor: a gridded lining, lit from the opening. */
+/* Four continuous planes. Light spills from the ceiling down both walls.
+   Darkening their shared edges gives the corners depth. */
 .wallLeft,
 .wallRight,
 .wallTop,
 .wallFloor {
-  --cell: calc(var(--size) / 6);
-
-  background-color: color-mix(in oklab, var(--tone), black var(--lining-depth));
-  background-image:
-    linear-gradient(var(--from-opening), rgb(var(--signal-rgb) / 0.12), transparent 45%, var(--depth-shadow)),
-    linear-gradient(rgb(var(--signal-rgb) / 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--signal-rgb) / 0.09) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    var(--cell) var(--cell),
-    var(--cell) var(--cell);
+  --lining: color-mix(in oklab, var(--tone), black var(--lining-depth));
+  --seam: calc(var(--size) * 0.064);
+  background:
+    var(--grain),
+    linear-gradient(var(--from-back), var(--depth-shadow), transparent 13%, transparent 65%, var(--depth-shadow)),
+    linear-gradient(to bottom, rgb(var(--signal-rgb) / 0.32), transparent 43%, rgb(var(--glow) / 0.075) 89%, var(--depth-shadow)),
+    var(--lining);
+  box-shadow: inset 0 0 var(--seam) var(--depth-shadow);
 }
 
 .wallLeft,
 .wallRight {
-  top: 0;
-  left: calc(50% - var(--room-depth) / 2);
-  width: var(--room-depth);
-  height: var(--size);
+  top: -1px;
+  left: 0;
+  width: var(--size);
+  height: calc(100% + 2px);
+}
+
+/* A recessed light along each ceiling joint, running toward the viewer. */
+.wallLeft::before,
+.wallRight::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: max(1px, calc(var(--size) * 0.004));
+  background: var(--signal);
+  box-shadow: 0 0 14px 3px rgb(var(--signal-rgb) / 0.46);
+}
+
+.wallLeft {
+  --from-back: to left;
+  transform: translateX(-50%) rotateY(90deg);
+}
+
+.wallRight {
+  --from-back: to right;
+  transform: translateX(50%) rotateY(-90deg);
 }
 
 .wallTop,
 .wallFloor {
   left: 0;
-  top: calc(50% - var(--room-depth) / 2);
+  top: var(--extra);
   width: var(--size);
-  height: var(--room-depth);
-}
-
-.wallLeft {
-  --from-opening: to right;
-
-  transform: translate3d(calc(var(--size) / -2), 0, 0) rotateY(90deg);
-}
-
-.wallRight {
-  --from-opening: to left;
-
-  transform: translate3d(calc(var(--size) / 2), 0, 0) rotateY(-90deg);
+  height: var(--size);
 }
 
 .wallTop {
-  --from-opening: to bottom;
-
-  transform: translate3d(0, calc(var(--size) / -2), 0) rotateX(-90deg);
+  transform: translateY(calc(-1 * var(--half-height))) rotateX(-90deg);
+  background:
+    var(--grain),
+    linear-gradient(90deg, rgb(var(--signal-rgb) / 0.36), transparent 19% 81%, rgb(var(--signal-rgb) / 0.36)),
+    linear-gradient(to top, var(--depth-shadow), transparent 36%),
+    var(--lining);
 }
 
 .wallFloor {
-  --from-opening: to top;
-
-  transform: translate3d(0, calc(var(--size) / 2), 0) rotateX(90deg);
+  transform: translateY(var(--half-height)) rotateX(90deg);
+  background:
+    var(--grain),
+    radial-gradient(ellipse at 50% 0, rgb(var(--signal-rgb) / 0.23), transparent 56%),
+    linear-gradient(to bottom, rgb(var(--glow) / 0.12), var(--depth-shadow)),
+    var(--lining);
 }
 
 /*
@@ -634,6 +731,7 @@
  * toward the key light at the upper left, with a lit inner edge.
  */
 .wallRim {
+  --tone: var(--face-z);
   --rim-width: var(--bevel);
 
   left: calc(var(--rim-width) * -1);
@@ -647,7 +745,8 @@
     color-mix(in oklab, var(--tone), black calc(var(--face-dark) * 0.6))
     color-mix(in oklab, var(--tone), black var(--face-dark))
     color-mix(in oklab, var(--tone), white calc(var(--face-light) / 2));
-  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.28);
+  box-shadow: inset 0 0 0 2px rgb(var(--signal-rgb) / 0.84),
+    inset 0 0 24px rgb(var(--signal-rgb) / 0.56);
   /* The corners follow the rounded edges along the sides of the die. */
   clip-path: polygon(
     var(--rim-width) 0,
@@ -705,8 +804,10 @@
 
 .floorPips {
   position: absolute;
-  inset: 22%;
-  color: rgb(var(--signal-rgb) / 0.13);
+  width: 28%;
+  top: 1%;
+  left: 36%;
+  color: rgb(var(--signal-rgb) / 0.12);
 }
 
 /* The far wall carries what is inside this face. */
@@ -716,6 +817,7 @@
   padding: 6% 6.5% 0;
   background:
     var(--grain, none),
+    radial-gradient(ellipse at 90% -12%, rgb(var(--glow) / 0.16), transparent 42%),
     linear-gradient(
       160deg,
       color-mix(in oklab, var(--tone), white var(--face-light)) 0%,
@@ -723,9 +825,9 @@
       color-mix(in oklab, var(--tone), black var(--face-dark)) 100%
     );
   box-shadow:
-    inset 0 0 0 1px rgb(var(--signal-rgb) / 0.18),
+    inset 0 2px 0 rgb(var(--signal-rgb) / 0.36),
     inset 0 0 calc(var(--size) * 0.12) var(--depth-shadow);
-  font-size: clamp(12.5px, calc(var(--size) * 0.029), 20px);
+  font-size: clamp(14px, calc(var(--size) * 0.029), 20px);
   line-height: 1.5;
   pointer-events: auto;
   user-select: text;
@@ -747,11 +849,23 @@
 }
 
 .insideHead {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.8em;
   padding-bottom: 1em;
   border-bottom: 1px solid var(--hairline);
+}
+
+.insideHead::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--signal);
+  box-shadow: 0 0 7px rgb(var(--signal-rgb) / 0.65);
+  transform: scaleX(var(--read, 0));
+  transform-origin: left;
 }
 
 .insidePips {
@@ -766,9 +880,9 @@
 }
 
 .insideTitle {
-  font-size: 1.75em;
+  font-size: clamp(1.25em, calc(var(--size) * 0.056), 1.75em);
   font-weight: 720;
-  font-variation-settings: "wdth" 78;
+  letter-spacing: -0.035em;
   line-height: 1;
 }
 
@@ -777,11 +891,11 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 1.2em 0.4em 3.2em 0;
+  padding: 1.2em 0.4em 4.4em 0;
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--signal-rgb) / 0.4) transparent;
   touch-action: pan-y;
-  mask-image: linear-gradient(to bottom, black calc(100% - 3em), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 0.75em, black calc(100% - 4.4em), transparent calc(100% - 2.6em));
 }
 
 .insideBody:focus-visible {
@@ -799,7 +913,8 @@
   height: 2.6em;
   border-radius: 50%;
   border: 1px solid rgb(var(--signal-rgb) / 0.55);
-  background: color-mix(in oklab, var(--tone), black 25%);
+  background: var(--tone);
+  box-shadow: 0 0 0 4px rgb(var(--signal-rgb) / 0.1), 0 4px 18px var(--depth-shadow);
   color: var(--signal);
   opacity: 0;
   translate: -50% 0.4em;
@@ -843,6 +958,10 @@
 }
 
 .close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 40px;
   flex: none;
   margin-left: auto;
   padding: 0.5em 1.1em;
@@ -850,6 +969,14 @@
   border-radius: 99px;
   font-weight: 600;
   transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.close svg { width: 1.1em; }
+
+@media (max-width: 420px), (max-height: 530px) {
+  .insideHead { gap: 0.5em; }
+  .close { padding-inline: 0.7em; }
+  .close svg { display: none; }
 }
 
 .close:hover {
@@ -876,8 +1003,7 @@
  *   block of text rises out of a blur. Also every time you step inside.
  * - "kindle", when you come back to a face, or it was already in view: the
  *   text stays where it is and a glow runs through the heading.
- * - "intro", the fly-in: the name kindles as the die lands. The text is
- *   visible throughout, so the page counts as loaded the moment it appears.
+ * - "intro", the fly-in: the name kindles as the face becomes readable.
  * --t0 is when it starts: as the face swings in, or once the lid is open.
  */
 
@@ -896,25 +1022,25 @@
 }
 
 .face[data-arrived="intro"] {
-  --t0: 1500ms;
+  --t0: 850ms;
 }
 
 .wallFar {
-  --t0: 650ms;
+  --t0: 420ms;
 }
 
 /* Only for people who have not asked their system for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .face[data-arrived="conjure"] .letter,
   .wallFar .letter {
-    animation: conjure 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--t0) + var(--i) * 38ms);
+    animation: conjure 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--t0) + var(--i) * 20ms);
   }
 
   .face[data-arrived="kindle"] .letter,
   .face[data-arrived="intro"] .letter {
-    animation: kindle 1.1s ease-out both;
-    animation-delay: calc(var(--t0) + var(--i) * 55ms);
+    animation: kindle 0.7s ease-out both;
+    animation-delay: calc(var(--t0) + var(--i) * 24ms);
   }
 
   .face[data-arrived="conjure"] .facePips,
@@ -923,8 +1049,8 @@
   .wallFar .insidePips,
   .wallFar .close,
   .wallFar .insideBody > * > * {
-    animation: materialize 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--t0) + 120ms + var(--n, 1) * 110ms);
+    animation: materialize 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--t0) + 50ms + var(--n, 1) * 48ms);
   }
 }
 
@@ -1039,13 +1165,32 @@
   /* No arrows beside the die, so it can span nearly the full width. */
   .root {
     --band: 44px;
-    --dock-h: 86px;
+    --dock-h: 100px;
     --side: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .more svg, .moreBelow { transition: none; }
   .moreBelow svg {
     animation: none;
+  }
+}
+
+/* On short screens reserve the side rails for controls, keeping the text readable. */
+@media (max-height: 590px) and (orientation: landscape) {
+  .root {
+    --side: 72px;
+    --band: 8px;
+    --dock-h: 0px;
+    --fill: 0.98;
+  }
+}
+
+@media (max-height: 560px) and (orientation: portrait) {
+  .root {
+    --fill: 1;
+    --dock-h: 76px;
+    --band: 55px;
   }
 }
