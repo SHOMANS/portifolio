@@ -18,6 +18,8 @@ import slashWebsite from "./projects/slashsolution/website.webp";
 import timeisHome from "./projects/timeis/home.webp";
 import timeisIcon from "./projects/timeis/icon.webp";
 import timeisLocked from "./projects/timeis/locked.webp";
+import timeisOnboarding from "./projects/timeis/onboarding.webp";
+import timeisShare from "./projects/timeis/share.webp";
 import timeisRule from "./projects/timeis/rule.webp";
 import timeisUnlock from "./projects/timeis/unlock.webp";
 
@@ -65,6 +67,9 @@ export interface Project {
   features: string[];
   stack?: string[];
 }
+
+const timeIsName = "time is: Reduce Distraction";
+const timeIsStore = "https://apps.apple.com/app/time-is-reduce-distraction/id6840785117";
 
 export const projects: Project[] = [
   {
@@ -170,65 +175,71 @@ export const projects: Project[] = [
     features: [
       "A scroll-driven introduction with optional sound and reduced motion",
       "A working order desk with sample orders and a live delivery list",
-      "Case studies for InvoisorAI and time is",
+      `Case studies for InvoisorAI and ${timeIsName}`,
     ],
   },
   {
-    name: "time is",
-    url: "https://timeis.slashsolution.com",
+    name: timeIsName,
+    url: timeIsStore,
     icon: { light: timeisIcon, dark: timeisIcon },
-    tagline: "Give the apps that eat your day a time limit.",
+    tagline: "Set a time limit for distracting apps and see how long you can stick to it.",
     role: "Designer and developer",
-    status: "Live on the App Store, and coming soon to Android",
+    status: "Live on the App Store for iPhone, with Android in development",
     links: [
-      { label: "Website", href: "https://timeis.slashsolution.com" },
-      {
-        label: "App Store",
-        href: "https://apps.apple.com/app/time-is-reduce-distraction/id6840785117",
-      },
+      { label: "App Store", href: timeIsStore },
+      { label: "App support", href: "https://timeis.slashsolution.com/" },
     ],
     screens: [
       {
         light: timeisHome,
         dark: timeisHome,
-        caption: "Home",
-        alt: "time is home screen: 8 minutes left of the limit on social apps, and the time until the next reset.",
+        caption: "Time remaining",
+        alt: "A green ring shows eight minutes left for three social apps and a seven-day streak.",
       },
       {
         light: timeisLocked,
         dark: timeisLocked,
-        caption: "Time is up",
-        alt: "time is lock screen: the time is used up, so the apps stay locked until the next reset.",
+        caption: "Locked until reset",
+        alt: "The social apps are locked, with a countdown of 24 minutes and 39 seconds until the next reset.",
       },
       {
-        light: timeisUnlock,
-        dark: timeisUnlock,
-        caption: "Need it now?",
-        alt: "Options to unlock for 5, 15 or 30 minutes, or borrow 5 minutes for free.",
+        light: timeisShare,
+        dark: timeisShare,
+        caption: "Share a streak",
+        alt: "A pixel character celebrates a full week within the limit and offers to share the milestone.",
       },
       {
         light: timeisRule,
         dark: timeisRule,
-        caption: "A rule",
-        alt: "A rule: 20 minutes every 6 hours for Instagram, TikTok and YouTube.",
+        caption: "A shared limit",
+        alt: "Three apps share a 20-minute limit that resets every six hours.",
+      },
+      {
+        light: timeisUnlock,
+        dark: timeisUnlock,
+        caption: "Temporary access",
+        alt: "Options to borrow five minutes or purchase a temporary unlock for 5, 15 or 30 minutes.",
+      },
+      {
+        light: timeisOnboarding,
+        dark: timeisOnboarding,
+        caption: "Getting started",
+        alt: "The pixel hourglass and a welcome screen introducing app limits.",
       },
     ],
     about:
-      "You decide how much time your distracting apps get while you're thinking clearly. When it's used up, they lock until the next reset. Waiting is free; if you can't wait, you can borrow five minutes or pay for a short unlock. No account, no ads, and everything stays on the phone.",
+      "Give three social apps 20 minutes between them every six hours. Spend eight minutes in one and you have twelve left across all three. When the time runs out, the apps lock until the next reset.",
     built: [
-      "The iPhone app in React Native and Expo, from the first design to the App Store.",
-      "A native Screen Time module that uses Apple's FamilyControls, ManagedSettings and DeviceActivity to lock the chosen apps.",
-      "The rules engine: time windows, resets, streaks, changes that wait until the next reset, and the free 'borrow 5 minutes'.",
-      "In-app purchases for short unlocks, and the app's website.",
+      "I designed the screens and built the shared iPhone and Android app in React Native and Expo.",
+      "I wrote native modules in Swift and Kotlin to track usage and enforce limits, including Apple’s Screen Time integration and the Android lock screen.",
+      "I built the countdown widgets, streak sharing and in-app purchases for temporary access.",
     ],
     features: [
-      "Limits apps, whole categories and websites picked with Apple's Screen Time picker",
-      "Limits from 5 minutes to 4 hours, coming back every 2, 4, 6 or 12 hours, or once a day",
-      "Locks the apps when the time runs out, until the next reset",
-      "Pausing or editing a rule waits until the next reset, so it can't be switched off in a weak moment",
-      "Keeps a streak of days within your limits",
-      "No account, no ads and no tracking",
+      "Choose a limit from five minutes to four hours and reset it every 2, 4, 6, 12 or 24 hours.",
+      "Queue changes to a rule for the next reset, with the option to undo them.",
+      "Borrow five minutes once a day in exchange for skipping the next reset, or buy a short unlock.",
+      "Track consecutive days within the limit and share milestones with friends.",
     ],
-    stack: ["React Native", "Expo", "TypeScript", "Swift", "Screen Time API", "zustand"],
+    stack: ["React Native", "Expo", "TypeScript", "Swift", "Kotlin", "Screen Time API", "WidgetKit", "Zustand"],
   },
 ];

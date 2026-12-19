@@ -68,13 +68,18 @@
 }
 
 .otherProjects {
-  gap: 1.5em;
-  flex-wrap: wrap;
+  gap: 1.2em;
   list-style: none;
   font-size: 0.95em;
+  line-height: 1.45;
+}
+
+.otherProjects li:first-child {
+  flex: none;
 }
 
 .otherProjects img {
+  flex: none;
   width: 1.65em;
   height: 1.65em;
   border-radius: 23%;
