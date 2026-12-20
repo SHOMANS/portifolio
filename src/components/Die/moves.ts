@@ -161,7 +161,8 @@ export function stepLean(l: Lean, now: number, dt: number, hold: boolean) {
   const follow = 1 - Math.exp(-dt / 140);
   l.x += (l.tx - l.x) * follow;
   l.y += (l.ty - l.y) * follow;
-  if (Math.abs(l.x - l.tx) < 0.004 && Math.abs(l.y - l.ty) < 0.004) {
+  // Stop once the remaining tilt is a fraction of a pixel.
+  if (Math.abs(l.x - l.tx) < 0.02 && Math.abs(l.y - l.ty) < 0.02) {
     l.x = l.tx;
     l.y = l.ty;
   }

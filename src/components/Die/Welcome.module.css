@@ -181,6 +181,11 @@
 }
 
 .orbit {
+  /* Stretch a circular path to match the ellipse, then undo the stretch
+     on the light itself. Only its transform changes during the orbit. */
+  --ratio: calc(76 / 160);
+  --start: 0.05turn;
+  container-type: inline-size;
   position: absolute;
   pointer-events: none;
   inset: 12% -30%;
@@ -190,6 +195,8 @@
 }
 
 .orbit:nth-child(2) {
+  --ratio: calc(132 / 90);
+  --start: 0.68turn;
   inset: -16% 5%;
   rotate: -43deg;
   border-color: #a4baff40;
@@ -203,15 +210,16 @@
   border-radius: 50%;
   background: white;
   box-shadow: 0 0 4px #fff, 0 0 12px 3px #6eafff, 0 0 24px 6px #4273ff;
-  offset-path: ellipse(50% 50% at center);
-  offset-distance: 5%;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  transform: scaleY(var(--ratio)) rotate(var(--start)) translateX(50cqw)
+    rotate(calc(-1 * var(--start))) scaleY(calc(1 / var(--ratio)));
 }
 
 .orbit:nth-child(2)::after {
   width: 5px;
   height: 5px;
-  offset-distance: 68%;
-  --end: 168%;
 }
 
 .footer {
@@ -350,7 +358,10 @@
   to { transform: scaleY(1); }
 }
 @keyframes revolve {
-  to { offset-distance: var(--end, 105%); }
+  to {
+    transform: scaleY(var(--ratio)) rotate(calc(var(--start) + 1turn)) translateX(50cqw)
+      rotate(calc(-1turn - var(--start))) scaleY(calc(1 / var(--ratio)));
+  }
 }
 @keyframes arrive {
   from { opacity: 0; transform: translateY(16px); }

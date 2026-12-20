@@ -39,6 +39,40 @@
   pointer-events: none;
 }
 
+.sky canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.star,
+.spiked {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, currentColor 14%, color-mix(in srgb, currentColor 22%, transparent) 18%, transparent);
+}
+
+.spiked::before,
+.spiked::after {
+  content: "";
+  position: absolute;
+  inset: 48% 0;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.spiked::after { rotate: 90deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .star, .spiked { animation: twinkle ease-in-out infinite alternate; }
+  @keyframes twinkle {
+    from { opacity: 0.42; }
+  }
+}
+
 /*
  * Changing colour (pickTheme in Die.tsx). The flare is a burst of light over
  * the die as it changes; the sweep is the glowing ring at the edge of the new
@@ -138,6 +172,13 @@
 :global(html[data-theme="ivory"]) .skybox { opacity: 0.4; }
 :global(html:not([data-enter="skip"])) .root[data-gate] .skybox { opacity: 1; filter: none; }
 .root[data-gate] .scene { pointer-events: none; }
+
+/* The crystal only shows pips. Defer layout and lazy images until entry. */
+@media (scripting: enabled) {
+  :global(html:not([data-enter="skip"])) .root:is([data-phase="pre"], [data-phase="waiting"]) .faceInner {
+    display: none;
+  }
+}
 :global(html:not([data-enter="skip"])) .root[data-gate] { background: #030516; }
 .root[data-gate] .sky { opacity: 0.56; }
 .root[data-gate]::after {
@@ -198,7 +239,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: translateZ(var(--camera-z, calc(var(--size) / -2 - var(--bevel))));
+  transform: translateZ(calc(var(--size) / -2 - var(--bevel)));
 }
 
 /* Only the faces take the pointer; the wrappers are just 3D space. */
@@ -624,7 +665,7 @@
   inset: 0;
   perspective: inherit;
   pointer-events: none;
-  clip-path: inset(calc(50% - var(--aperture, 50%) - 1px));
+  clip-path: inset(-1px);
 }
 
 .interior {
@@ -635,7 +676,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: translateZ(var(--camera-z, calc(var(--size) / -2 - var(--bevel))));
+  transform: translateZ(calc(var(--size) / -2 - var(--bevel)));
 }
 
 /* The taller room behind the doorway has its final dimensions before the
@@ -936,6 +977,9 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.moreBelow[data-visible] svg {
   animation: nudge 1.6s ease-in-out infinite;
 }
 
@@ -1172,7 +1216,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .more svg, .moreBelow { transition: none; }
-  .moreBelow svg {
+  .moreBelow[data-visible] svg {
     animation: none;
   }
 }

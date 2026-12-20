@@ -140,6 +140,9 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
 
   const artRef = useRef<HTMLButtonElement>(null);
   const rigRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef<HTMLDivElement>(null);
+  const roomWindowRef = useRef<HTMLDivElement>(null);
+  const interiorRef = useRef<HTMLDivElement>(null);
   const cubeRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const farWallRef = useRef<HTMLElement>(null);
@@ -159,6 +162,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   const strengths = useRef({ gloss: 0.1, rim: 0.5 });
 
   // Animation state lives in refs so a turn never re-renders React.
+  const drawSky = useRef<(() => void) | null>(null);
   const view = useRef<ViewState>({ q: IDENTITY, warp: 1, camDist: OUTSIDE_LENS + HALF_DEPTH, lens: OUTSIDE_LENS, size: 520 });
   const shownQ = useRef<Quat>(IDENTITY);
   const shownZ = useRef(0);
@@ -204,6 +208,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     view.current.camDist = lens.current + HALF_DEPTH - z / size.current - forward.current;
     view.current.lens = lens.current;
     view.current.size = size.current;
+    drawSky.current?.();
   }, []);
 
   /** Place the lid and the camera for an openness between 0 (outside) and 1 (inside); see cameraFor. */
@@ -215,16 +220,18 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     forward.current = cam.ahead;
     view.current.warp = cam.warp;
     const rig = rigRef.current;
-    if (!rig) return;
-    if (p <= 0) {
-      rig.style.perspective = "";
-      rig.style.removeProperty("--camera-z");
-      rig.style.removeProperty("--aperture");
-      return;
-    }
-    rig.style.perspective = `${(cam.lens * size.current).toFixed(2)}px`;
-    rig.style.setProperty("--camera-z", `${((cam.ahead - HALF_DEPTH) * size.current).toFixed(2)}px`);
-    rig.style.setProperty("--aperture", `${cam.aperture * 50}%`);
+    const camera = cameraRef.current;
+    const roomWindow = roomWindowRef.current;
+    const interior = interiorRef.current;
+    if (!rig || !camera || !roomWindow || !interior) return;
+    // Direct styles avoid recalculating inherited camera variables on every
+    // letter, link and image in the room for every frame of the flight.
+    const depth = ((cam.ahead - HALF_DEPTH) * size.current).toFixed(2);
+    const transform = p > 0 ? `translateZ(${depth}px)` : "";
+    camera.style.transform = transform;
+    interior.style.transform = transform;
+    rig.style.perspective = p > 0 ? `${(cam.lens * size.current).toFixed(2)}px` : "";
+    roomWindow.style.clipPath = p > 0 ? `inset(calc(${50 - cam.aperture * 50}% - 1px))` : "";
   }, []);
 
   /** Each theme sets how glossy the die is and how strong its rim light is. */
@@ -279,7 +286,16 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
   /** Run the frame loop until every running animation has settled. */
   const kick = useCallback(() => {
     if (raf.current) return;
+    // Sample time-based animations at up to 60 fps on high-refresh displays.
+    // Dragging still follows the pointer directly.
+    const frameMs = 1000 / 60;
+    let nextFrame = 0;
     const loop = (now: number) => {
+      if (now + 1 < nextFrame) {
+        raf.current = requestAnimationFrame(loop);
+        return;
+      }
+      nextFrame = (now - nextFrame < frameMs ? nextFrame : now) + frameMs;
       let q = shownQ.current;
       let z = 0;
       let spin: Quat = IDENTITY;
@@ -357,12 +373,15 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       const l = lean.current;
       const dt = l.lastFrame ? Math.min(64, now - l.lastFrame) : 16;
       l.lastFrame = now;
+      const prevX = l.x;
+      const prevY = l.y;
       const leaning = stepLean(l, now, dt, themeFading());
 
       shownQ.current = q;
       shownZ.current = z;
       shownSpin.current = spin;
-      paint(q, z, spin);
+      // The lean can sit at its target while waiting to relax.
+      if (m || i || c || o || l.x !== prevX || l.y !== prevY) paint(q, z, spin);
 
       const moving = turn.current || flyIn.current || change.current || opening.current;
       if (moving || leaning) {
@@ -860,7 +879,7 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
       onPointerMove={onRootPointerMove}
       onPointerLeave={onRootPointerLeave}
     >
-      <Starfield view={view} reducedMotion={reduced} theme={theme} />
+      <Starfield view={view} drawRef={drawSky} theme={theme} />
 
       {WAIT_FOR_ENTER && !ready && (
         <Welcome artRef={artRef} inert={phase === "intro" || phase === "returning"} onEnter={enter} />
@@ -895,17 +914,18 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
         }}
       >
         <div className={s.rig} ref={rigRef}>
-          <div className={s.roomWindow}>
+          <div className={s.roomWindow} ref={roomWindowRef}>
             <Interior
               faces={faces}
               inside={inside}
               roomFace={roomFace}
+              interiorRef={interiorRef}
               wallRef={farWallRef}
               reducedMotion={reduced}
               onStepOut={stepOut}
             />
           </div>
-          <div className={s.camera}>
+          <div className={s.camera} ref={cameraRef}>
             <div className={s.cube} ref={cubeRef} data-cube="">
               {/* The rounded edges and corners that make the die one solid object. */}
               {EDGES.map((edge, i) => (

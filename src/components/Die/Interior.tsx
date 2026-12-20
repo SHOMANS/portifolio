@@ -13,6 +13,7 @@ interface InteriorProps {
   inside: FaceNumber | null;
   /** Whose room to build: the face you are inside, or else the one toward you. */
   roomFace: FaceNumber;
+  interiorRef: RefObject<HTMLDivElement | null>;
   /** The far wall, which takes focus when you step inside. */
   wallRef: RefObject<HTMLElement | null>;
   reducedMotion: boolean;
@@ -24,7 +25,7 @@ interface InteriorProps {
  * its full story on the far wall. Always in the page, so search engines and
  * screen readers get the whole CV; shown only once you open a face.
  */
-export const Interior = memo(function Interior({ faces, inside, roomFace, wallRef, reducedMotion, onStepOut }: InteriorProps) {
+export const Interior = memo(function Interior({ faces, inside, roomFace, interiorRef, wallRef, reducedMotion, onStepOut }: InteriorProps) {
   const bodies = useRef<Partial<Record<FaceNumber, HTMLElement | null>>>({});
   const moreRef = useRef<HTMLButtonElement>(null);
   /** Whether the far wall has more to read below. */
@@ -35,11 +36,12 @@ export const Interior = memo(function Interior({ faces, inside, roomFace, wallRe
     if (!inside) return;
     const body = bodies.current[inside];
     if (!body) return;
+    const header = body.previousElementSibling;
     const check = () => {
       const range = body.scrollHeight - body.clientHeight;
       const more = range - body.scrollTop > 12;
       const progress = range > 0 ? Math.max(0, Math.min(1, body.scrollTop / range)) : 0;
-      body.parentElement?.style.setProperty("--read", String(progress));
+      if (header instanceof HTMLElement) header.style.setProperty("--read", String(progress));
       // Don't hide the arrow while it has focus: hand focus to the text it scrolled.
       if (!more && document.activeElement === moreRef.current) {
         body.focus({ preventScroll: true });
@@ -64,7 +66,7 @@ export const Interior = memo(function Interior({ faces, inside, roomFace, wallRe
   const showMore = inside !== null && moreBelow;
 
   return (
-    <div className={s.interior} data-tone={PLACEMENT[roomFace].tone} hidden={!inside}>
+    <div ref={interiorRef} className={s.interior} data-tone={PLACEMENT[roomFace].tone} hidden={!inside}>
       <div className={`${s.wall} ${s.wallLeft}`} aria-hidden="true" />
       <div className={`${s.wall} ${s.wallRight}`} aria-hidden="true" />
       <div className={`${s.wall} ${s.wallTop}`} aria-hidden="true" />

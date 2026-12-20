@@ -187,16 +187,18 @@ function makeSky(density: number) {
 
 export function Starfield({
   view,
-  reducedMotion,
+  drawRef,
   theme,
 }: {
   view: RefObject<ViewState>;
-  reducedMotion: boolean;
+  /** Schedule one sky update when the die changes the camera. */
+  drawRef: RefObject<(() => void) | null>;
   /** Changing theme repaints the same sky in the new colours. */
   theme: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nebulaRef = useRef<HTMLDivElement>(null);
+  const starsRef = useRef<HTMLDivElement>(null);
   /** The current theme's colours, and whether the sky needs repainting in them. */
   const palette = useRef<SkyColours | null>(null);
   const repaint = useRef(true);
@@ -205,25 +207,25 @@ export function Starfield({
   useEffect(() => {
     palette.current = readSkyColours();
     repaint.current = true;
-  }, [theme]);
+    drawRef.current?.();
+  }, [theme, drawRef]);
 
   useEffect(() => {
     const nebula = nebulaRef.current;
     const skybox = nebula?.parentElement;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    const cache = document.createElement("canvas");
-    const cctx = cache.getContext("2d");
-    if (!nebula || !skybox || !canvas || !ctx || !cctx) return;
+    const stars = starsRef.current;
+    if (!nebula || !skybox || !canvas || !ctx || !stars) return;
 
     // Fewer stars on small screens: same look, less work for a phone.
     const density = Math.min(1.2, Math.max(0.4, (window.innerWidth * window.innerHeight) / (1440 * 900)));
     const sky = makeSky(density);
     palette.current ??= readSkyColours();
     const colours = () => palette.current ?? readSkyColours();
-    // Bright stars twinkle; everything else is drawn once into a cache and
-    // redrawn only when the camera moves.
+    // Only the visible bright stars need their own opacity animation.
     const bright = sky.stars.filter((st) => st.size >= 1);
+    const visible = new Map<Star, HTMLSpanElement>();
     const dim = sky.stars.filter((st) => st.size < 1);
 
     let w = 0;
@@ -231,22 +233,24 @@ export function Starfield({
     let dpr = 1;
     let raf = 0;
     let last: number[] | null = null;
-    let wasMoving = false;
-    let lastFrame = 0;
+    let streaksVisible = false;
+    let clearStreaks = 0;
+
+    const requestDraw = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth;
       h = window.innerHeight;
-      for (const c of [canvas, cache]) {
-        c.width = Math.round(w * dpr);
-        c.height = Math.round(h * dpr);
-      }
+      // Keep small screens sharp, but cap the decorative layer on large displays.
+      dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2_500_000 / (w * h)));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      requestDraw();
       last = null;
       for (const m of sky.motes) m.seen = false;
     };
-    resize();
-    window.addEventListener("resize", resize);
 
     /** Rotation matrix rows for the current view. */
     const matrix = (q: Quat) => {
@@ -259,17 +263,17 @@ export function Starfield({
     };
 
     /** Everything that only changes when the camera moves. */
-    const drawStill = (r: number[], focal: number, streaks: boolean) => {
+    const drawSky = (r: number[], focal: number, streaks: boolean) => {
       const [r00, r01, r02, r10, r11, r12, r20, r21, r22] = r;
       const { camDist, lens, size } = view.current;
       const cx = w / 2;
       const cy = h / 2;
-      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cctx.clearRect(0, 0, w, h);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
       const { stars: starColours, nebulae, milkyWay, strength } = colours();
 
       // Nebulae and the Milky Way's glow, additively, so they bloom where they overlap.
-      cctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = "lighter";
       for (const n of sky.glows) {
         const [x, y, z] = n.v;
         const depth = -(r20 * x + r21 * y + r22 * z);
@@ -280,17 +284,17 @@ export function Starfield({
         if (sx + radius < 0 || sx - radius > w || sy + radius < 0 || sy - radius > h) continue;
         const a = Math.min(1, n.alpha * strength * Math.min(1, depth * 1.4));
         const rgb = n.tone === "milky" ? milkyWay : nebulae[n.tone];
-        const g = cctx.createRadialGradient(sx, sy, 0, sx, sy, radius);
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius);
         g.addColorStop(0, `rgb(${rgb} / ${a})`);
         g.addColorStop(0.45, `rgb(${rgb} / ${a * 0.35})`);
         g.addColorStop(1, `rgb(${rgb} / 0)`);
-        cctx.fillStyle = g;
-        cctx.fillRect(sx - radius, sy - radius, radius * 2, radius * 2);
+        ctx.fillStyle = g;
+        ctx.fillRect(sx - radius, sy - radius, radius * 2, radius * 2);
       }
-      cctx.globalCompositeOperation = "source-over";
+      ctx.globalCompositeOperation = "source-over";
 
       // The Milky Way's stars: many, tiny, one colour.
-      cctx.fillStyle = `rgb(${milkyWay})`;
+      ctx.fillStyle = `rgb(${milkyWay})`;
       for (const s of sky.dust) {
         const [x, y, z] = s.v;
         const depth = -(r20 * x + r21 * y + r22 * z);
@@ -299,8 +303,8 @@ export function Starfield({
         if (sx < -2 || sx > w + 2) continue;
         const sy = cy + (focal * (r10 * x + r11 * y + r12 * z)) / depth;
         if (sy < -2 || sy > h + 2) continue;
-        cctx.globalAlpha = s.alpha;
-        cctx.fillRect(sx, sy, s.size, s.size);
+        ctx.globalAlpha = s.alpha;
+        ctx.fillRect(sx, sy, s.size, s.size);
       }
 
       for (const s of dim) {
@@ -311,16 +315,17 @@ export function Starfield({
         if (sx < -2 || sx > w + 2) continue;
         const sy = cy + (focal * (r10 * x + r11 * y + r12 * z)) / depth;
         if (sy < -2 || sy > h + 2) continue;
-        cctx.globalAlpha = s.alpha * 0.86;
-        cctx.fillStyle = starColours[s.tone];
-        cctx.fillRect(sx, sy, s.size + 0.4, s.size + 0.4);
+        ctx.globalAlpha = s.alpha * 0.86;
+        ctx.fillStyle = starColours[s.tone];
+        ctx.fillRect(sx, sy, s.size + 0.4, s.size + 0.4);
       }
 
       // Dust near the die: it has depth, so it streams past when the camera moves.
-      cctx.strokeStyle = starColours[0];
-      cctx.fillStyle = starColours[0];
-      cctx.lineCap = "round";
+      ctx.strokeStyle = starColours[0];
+      ctx.fillStyle = starColours[0];
+      ctx.lineCap = "round";
       const pixels = size * lens;
+      streaksVisible = false;
       for (const m of sky.motes) {
         const [x, y, z] = m.p;
         const px = r00 * x + r01 * y + r02 * z;
@@ -339,76 +344,65 @@ export function Starfield({
         }
         const near = Math.min(1, 3.2 / depth);
         const dotSize = Math.max(0.5, m.size * near * 1.6);
-        cctx.globalAlpha = m.alpha * Math.min(1, near * 1.2);
+        ctx.globalAlpha = m.alpha * Math.min(1, near * 1.2);
         const moved = Math.hypot(sx - m.sx, sy - m.sy);
         if (streaks && m.seen && moved > 2 && moved < 400) {
-          // Motion streak, as a camera would catch it.
-          cctx.lineWidth = dotSize;
-          cctx.beginPath();
-          cctx.moveTo(m.sx, m.sy);
-          cctx.lineTo(sx, sy);
-          cctx.stroke();
+          streaksVisible = true;
+          ctx.lineWidth = dotSize;
+          ctx.beginPath();
+          ctx.moveTo(m.sx, m.sy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
         } else {
-          cctx.beginPath();
-          cctx.arc(sx, sy, dotSize / 2, 0, Math.PI * 2);
-          cctx.fill();
+          ctx.beginPath();
+          ctx.arc(sx, sy, dotSize / 2, 0, Math.PI * 2);
+          ctx.fill();
         }
         m.sx = sx;
         m.sy = sy;
         m.seen = true;
       }
-      cctx.globalAlpha = 1;
-    };
-
-    /** Bright stars, with halos and spikes, twinkling every frame. */
-    const drawBright = (r: number[], focal: number, time: number) => {
-      const [r00, r01, r02, r10, r11, r12, r20, r21, r22] = r;
-      const cx = w / 2;
-      const cy = h / 2;
-      const t = time / 1000;
-      const starColours = colours().stars;
-      for (const s of bright) {
-        const [x, y, z] = s.v;
-        const depth = -(r20 * x + r21 * y + r22 * z);
-        if (depth < 0.08) continue;
-        const sx = cx + (focal * (r00 * x + r01 * y + r02 * z)) / depth;
-        if (sx < -12 || sx > w + 12) continue;
-        const sy = cy + (focal * (r10 * x + r11 * y + r12 * z)) / depth;
-        if (sy < -12 || sy > h + 12) continue;
-        const twinkle = reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(t * s.speed + s.phase);
-        const a = s.alpha * twinkle;
-        ctx.fillStyle = starColours[s.tone];
-        const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.size * 5);
-        halo.addColorStop(0, starColours[s.tone]);
-        halo.addColorStop(1, "transparent");
-        ctx.globalAlpha = a * 0.25;
-        ctx.fillStyle = halo;
-        ctx.fillRect(sx - s.size * 5, sy - s.size * 5, s.size * 10, s.size * 10);
-        ctx.fillStyle = starColours[s.tone];
-        ctx.globalAlpha = a;
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.size * 0.8, 0, Math.PI * 2);
-        ctx.fill();
-        if (s.spikes) {
-          const len = s.size * 5;
-          ctx.globalAlpha = a * 0.45;
-          ctx.fillRect(sx - len, sy - 0.4, len * 2, 0.8);
-          ctx.fillRect(sx - 0.4, sy - len, 0.8, len * 2);
-        }
-      }
       ctx.globalAlpha = 1;
     };
 
-    const draw = (time: number) => {
-      raf = requestAnimationFrame(draw);
+    // Project the bright stars alongside the canvas. CSS handles their
+    // twinkle, so a stationary camera needs no frame loop or canvas copies.
+    const placeBright = (r: number[], focal: number) => {
+      const [r00, r01, r02, r10, r11, r12, r20, r21, r22] = r;
+      for (const s of bright) {
+        const [x, y, z] = s.v;
+        const depth = -(r20 * x + r21 * y + r22 * z);
+        const sx = w / 2 + (focal * (r00 * x + r01 * y + r02 * z)) / depth;
+        const sy = h / 2 + (focal * (r10 * x + r11 * y + r12 * z)) / depth;
+        let star = visible.get(s);
+        if (depth < 0.08 || sx < -12 || sx > w + 12 || sy < -12 || sy > h + 12) {
+          if (star) {
+            star.remove();
+            visible.delete(s);
+          }
+          continue;
+        }
+        if (!star) {
+          star = document.createElement("span");
+          star.className = s.spikes ? styles.spiked : styles.star;
+          star.style.width = `${s.size * 10}px`;
+          star.style.color = `var(--star-${"abc"[s.tone]})`;
+          star.style.opacity = String(s.alpha);
+          star.style.animationDuration = `${Math.PI / s.speed}s`;
+          star.style.animationDelay = `${-s.phase / s.speed}s`;
+          visible.set(s, star);
+          stars.append(star);
+        }
+        star.style.transform = `translate(${sx}px, ${sy}px)`;
+      }
+    };
+
+    const draw = () => {
+      raf = 0;
       const v = view.current;
       const key = [...v.q, v.warp, v.camDist, v.lens, v.size];
       const moving = !last || key.some((k, i) => Math.abs(k - last![i]) > 1e-6);
-      const settling = !moving && wasMoving;
-      const recolour = repaint.current;
-      // Still and nothing to twinkle (or twinkling at ~30fps): skip this frame.
-      if (!moving && !settling && !recolour && (reducedMotion ? last !== null : time - lastFrame < 33)) return;
-      lastFrame = time;
+      if (!moving && !streaksVisible && !repaint.current) return;
       repaint.current = false;
 
       const r = matrix(v.q);
@@ -417,24 +411,25 @@ export function Starfield({
       const focal = Math.max(w, h) * 0.6 * (0.3 + 0.7 * v.warp);
       if (moving) nebula.style.transform = `translateZ(var(--radius)) ${toCssMatrix(v.q)}`;
       if (!last || v.warp !== last[4]) skybox.style.setProperty("--radius", `${focal}px`);
-      // On the frame the camera stops, redraw once more without motion streaks.
-      if (moving || settling || recolour) drawStill(r, focal, moving);
+      drawSky(r, focal, moving);
+      if (moving) placeBright(r, focal);
       last = key;
-      wasMoving = moving;
-
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(cache, 0, 0);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawBright(r, focal, time);
+      // Allow for gaps between animation frames before clearing the last streaks.
+      clearTimeout(clearStreaks);
+      if (streaksVisible) clearStreaks = window.setTimeout(requestDraw, 40);
     };
-    raf = requestAnimationFrame(draw);
 
+    drawRef.current = requestDraw;
+    resize();
+    window.addEventListener("resize", resize);
     return () => {
+      drawRef.current = null;
       cancelAnimationFrame(raf);
+      clearTimeout(clearStreaks);
       window.removeEventListener("resize", resize);
+      stars.replaceChildren();
     };
-  }, [view, reducedMotion]);
+  }, [view, drawRef]);
 
   return (
     <div className={styles.universe} aria-hidden="true">
@@ -449,7 +444,10 @@ export function Starfield({
           ))}
         </div>
       </div>
-      <canvas ref={canvasRef} className={styles.sky} />
+      <div className={styles.sky}>
+        <canvas ref={canvasRef} />
+        <div ref={starsRef} />
+      </div>
     </div>
   );
 }
