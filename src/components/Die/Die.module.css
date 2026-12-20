@@ -668,6 +668,22 @@
   clip-path: inset(-1px);
 }
 
+.roomWindow[data-settled] {
+  clip-path: none;
+  pointer-events: auto;
+}
+
+.roomWindow[data-settled] .wallFar {
+  transform: none;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+.roomWindow[data-settled] .wall:not(.wallFar) {
+  translate: 0 0 calc(var(--size) / 2);
+  pointer-events: none;
+}
+
 .interior {
   --tone: var(--face-z);
   --glow: var(--glow-rgb, var(--signal-rgb));
@@ -853,9 +869,10 @@
 
 /* The far wall carries what is inside this face. */
 .wallFar {
+  --gutter: 6.5%;
   inset: 0;
   transform: translateZ(calc(var(--size) / -2));
-  padding: 6% 6.5% 0;
+  padding-top: 6%;
   background:
     var(--grain, none),
     radial-gradient(ellipse at 90% -12%, rgb(var(--glow) / 0.16), transparent 42%),
@@ -891,6 +908,7 @@
 
 .insideHead {
   position: relative;
+  margin-inline: var(--gutter);
   display: flex;
   align-items: center;
   gap: 0.8em;
@@ -932,10 +950,10 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 1.2em 0.4em 4.4em 0;
+  /* Let swipes start in either margin as well as on the text. */
+  padding: 1.2em calc(var(--gutter) + 0.4em) 4.4em var(--gutter);
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--signal-rgb) / 0.4) transparent;
-  touch-action: pan-y;
   mask-image: linear-gradient(to bottom, transparent, black 0.75em, black calc(100% - 4.4em), transparent calc(100% - 2.6em));
 }
 

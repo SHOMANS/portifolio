@@ -229,9 +229,14 @@ export function Die({ faces }: { faces: FaceSpec[] }) {
     const depth = ((cam.ahead - HALF_DEPTH) * size.current).toFixed(2);
     const transform = p > 0 ? `translateZ(${depth}px)` : "";
     camera.style.transform = transform;
-    interior.style.transform = transform;
     rig.style.perspective = p > 0 ? `${(cam.lens * size.current).toFixed(2)}px` : "";
-    roomWindow.style.clipPath = p > 0 ? `inset(calc(${50 - cam.aperture * 50}% - 1px))` : "";
+
+    // At rest the two depth offsets cancel. Keep the scrollable wall on a
+    // flat plane and apply the depth only to the decorative walls.
+    const settled = p === 1;
+    roomWindow.toggleAttribute("data-settled", settled);
+    interior.style.transform = settled ? "none" : transform;
+    roomWindow.style.clipPath = p > 0 && !settled ? `inset(calc(${50 - cam.aperture * 50}% - 1px))` : "";
   }, []);
 
   /** Each theme sets how glossy the die is and how strong its rim light is. */
