@@ -19,7 +19,7 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 /** Last time the CV content changed; tells search engines the profile is current. */
-export const CONTENT_UPDATED = "2026-12-19";
+export const CONTENT_UPDATED = "2026-12-26";
 
 /** Shown as the page title in search results (keep it under ~60 characters). */
 export const SEO_TITLE = `${person.name} | Full-Stack Engineer, React & Next.js, London`;

@@ -13,6 +13,9 @@ import signinDark from "./projects/invoisorai/signin-dark.webp";
 import signinLight from "./projects/invoisorai/signin-light.webp";
 import websiteDark from "./projects/invoisorai/website-dark.webp";
 import websiteLight from "./projects/invoisorai/website-light.webp";
+import slashBlade from "./projects/slashsolution/blade.webp";
+import slashDawn from "./projects/slashsolution/dawn.webp";
+import slashMobile from "./projects/slashsolution/mobile.webp";
 import slashIcon from "./projects/slashsolution/icon.png";
 import slashWebsite from "./projects/slashsolution/website.webp";
 import timeisHome from "./projects/timeis/home.webp";
@@ -43,6 +46,7 @@ export interface Screenshot extends Themed {
   caption: string;
   /** What the screenshot shows, for screen readers and image search. */
   alt: string;
+  credit?: { label: string; source: string; license: string; licenseUrl: string };
 }
 
 export interface Project {
@@ -158,25 +162,51 @@ export const projects: Project[] = [
     name: "Slash Solution",
     url: "https://slashsolution.com",
     icon: { light: slashIcon, dark: slashIcon },
-    tagline: "An interactive website for a custom software studio.",
+    tagline: "A playable redesign for a software studio.",
     links: [
       { label: "Website", href: "https://slashsolution.com" },
-      { label: "Try the demo", href: "https://slashsolution.com/#work" },
+      { label: "Try the order desk", href: "https://slashsolution.com/#work" },
     ],
-    screens: [],
+    screens: [
+      {
+        light: slashMobile,
+        dark: slashMobile,
+        caption: "Code rain",
+        alt: "A samurai under falling green code above the headline Cut the busywork.",
+      },
+      {
+        light: slashBlade,
+        dark: slashBlade,
+        caption: "The sword draw",
+        alt: "A katana sliding out of its sheath as the page describes entering an order twice.",
+      },
+      {
+        light: slashDawn,
+        dark: slashDawn,
+        caption: "Beyond the gate",
+        credit: {
+          label: "Ronin by vinish.dev, adapted",
+          source: "https://vinish.dev/free-3d-models/samurai-and-ninja",
+          license: "CC BY 4.0",
+          licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+        },
+        alt: "The samurai overlooks a mountain valley at sunrise beside One order. Two views.",
+      },
+    ],
     website: {
       light: slashWebsite,
       dark: slashWebsite,
-      caption: "Slash Solution · slashsolution.com",
-      alt: "Slash Solution homepage with a samurai framed by an ink landscape and a red sun.",
+      caption: "Slash Solution · Redesign preview",
+      alt: "Cut the busywork. A samurai in a rain-soaked city looks up through falling code.",
     },
     about:
-      "Follow a bakery order from the kitchen to the delivery van. In the demo, moving an order out for delivery adds it to the driver’s route, so nobody has to type it twice.",
+      "In the new design, each gate in a 3D corridor represents a step in processing a bakery order. Cut through the paperwork, turn the lock with the sword and see how one order feeds both the kitchen and the delivery route.",
     features: [
-      "A scroll-driven introduction with optional sound and reduced motion",
-      "A working order desk with sample orders and a live delivery list",
-      `Case studies for InvoisorAI and ${timeIsName}`,
+      "Scroll through the story or take control with WASD, Space and the mouse",
+      "Play the sequence with sound or choose reduced motion",
+      "Move a sample order to delivery and watch the driver’s route update",
     ],
+    stack: ["Next.js", "TypeScript", "Three.js", "WebGL", "GSAP"],
   },
   {
     name: timeIsName,

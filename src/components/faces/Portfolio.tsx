@@ -101,7 +101,17 @@ export function PortfolioDetail() {
                   <li key={shot.caption}>
                     <figure className={s.shot}>
                       <ThemedImage image={shot} alt={shot.alt} className={s.phone} />
-                      <figcaption>{shot.caption}</figcaption>
+                      <figcaption>
+                        {shot.caption}
+                        {shot.credit && (
+                          <>
+                            <br />
+                            <a href={shot.credit.source}>{shot.credit.label}</a>
+                            {" · "}
+                            <a href={shot.credit.licenseUrl}>{shot.credit.license}</a>
+                          </>
+                        )}
+                      </figcaption>
                     </figure>
                   </li>
                 ))}
